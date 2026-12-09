@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Adaptive Gym & Nutrition Recommendation System</title>
+  <meta name="description" content="Interactive web interface for biometrics, authentic Egyptian nutrition planning, adaptive resistance workout routines, and supervised ML progression.">
+  
+  <!-- Google Fonts: Outfit, Inter & Cairo for Arabic Rendering -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/chatbot.css">
+</head>
+<body>
+  <!-- Header / Navigation Bar -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 20V10M12 20V4M6 20v-6"/>
+            <circle cx="18" cy="7" r="3"/>
+            <circle cx="6" cy="11" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Smart Adaptive Gym & Nutrition</h1>
+          <p class="brand-subtitle">Interactive Academic Evaluation & Demonstration Suite &bull; Phase 9</p>
+        </div>
+      </div>
+      <div class="header-status">
+        <span class="status-badge status-online">
+          <span class="status-dot"></span> API Operational
+        </span>
+        <span class="status-badge badge-ml">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          ML Random Forest Active
+        </span>
+        <button id="btn-api-check" class="btn-ghost btn-sm" title="Verify Backend API Connection">
+          Check API Health
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Recommendation Pipeline Indicator -->
+  <nav class="pipeline-nav">
+    <div class="pipeline-track">
+      <div class="step active" id="step-input">
+        <span class="step-num">1</span>
+        <span class="step-label">User Input</span>
+      </div>
+      <div class="step-arrow">&rarr;</div>
+      <div class="step" id="step-assessment">
+        <span class="step-num">2</span>
+        <span class="step-label">Assessment</span>
+      </div>
+      <div class="step-arrow">&rarr;</div>
+      <div class="step" id="step-nutrition">
+        <span class="step-num">3</span>
+        <span class="step-label">Nutrition</span>
+      </div>
+      <div class="step-arrow">&rarr;</div>
+      <div class="step" id="step-workout">
+        <span class="step-num">4</span>
+        <span class="step-label">Workout</span>
+      </div>
+      <div class="step-arrow">&rarr;</div>
+      <div class="step" id="step-adaptation">
+        <span class="step-num">5</span>
+        <span class="step-label">Adaptation</span>
+      </div>
+      <div class="step-arrow">&rarr;</div>
+      <div class="step" id="step-ml">
+        <span class="step-num">6</span>
+        <span class="step-label">ML Progression</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-container">
+
+    <!-- Global Toast / Notification Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Demonstration Presets Bar -->
+    <section class="card preset-card">
+      <div class="preset-header">
+        <div class="preset-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+          <strong>Demonstration Presets (Manual Testing Mode)</strong>
+        </div>
+        <span class="preset-hint">Click a preset to populate the input parameters instantly. All values remain fully editable.</span>
+      </div>
+      <div class="preset-buttons">
+        <button type="button" class="btn-preset" id="preset-1" data-preset="1">
+          <span class="preset-name">Demo 1 &bull; Beginner Bulking (4-Day Upper/Lower)</span>
+          <span class="preset-details">Male, 22y, 179cm, 65kg, 4 Days, 3 Meals</span>
+        </button>
+        <button type="button" class="btn-preset" id="preset-2" data-preset="2">
+          <span class="preset-name">Demo 2 &bull; Intermediate Maint. (3-Day PPL)</span>
+          <span class="preset-details">Male, 25y, 175cm, 75kg, 3 Days, 4 Meals</span>
+        </button>
+        <button type="button" class="btn-preset" id="preset-3" data-preset="3">
+          <span class="preset-name">Demo 3 &bull; Beginner Cutting</span>
+          <span class="preset-details">Female, 30y, 165cm, 70kg, 3 Days, 4 Meals</span>
+        </button>
+        <button type="button" class="btn-ghost btn-sm" id="btn-reset-form">Reset Form</button>
+      </div>
+    </section>
+
+    <!-- STEP 1: USER PROFILE INPUT FORM -->
+    <section class="card form-card" id="user-profile-section">
+      <div class="section-title-wrap">
+        <h2 class="section-title">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          Step 1: Enter Athlete Profile & Preferences
+        </h2>
+        <span class="badge-neutral">Authoritative Backend Validation</span>
+      </div>
+
+      <!-- Form Error Banner -->
+      <div id="form-error-banner" class="alert alert-danger" style="display: none;" role="alert"></div>
+
+      <form id="recommendation-form" novalidate>
+        <div class="form-grid">
+
+          <!-- User Identifier -->
+          <div class="form-group col-span-2">
+            <label for="input-user-id">User Identifier <span class="required">*</span></label>
+            <input type="text" id="input-user-id" name="user_id" value="demo_user" required placeholder="e.g. demo_user or athlete_01" class="form-control">
+            <small class="form-text">Used to load and persist learned exercise preferences, safety blocks, and history in the adaptive memory repository.</small>
+          </div>
+
+          <!-- Personal Information Group -->
+          <fieldset class="form-fieldset col-span-2">
+            <legend class="fieldset-legend">Personal Biometrics</legend>
+            <div class="fieldset-grid">
+              <div class="form-group">
+                <label for="input-height">Height (cm) <span class="required">*</span></label>
+                <input type="number" id="input-height" name="height" min="1" max="300" step="0.5" value="179" required class="form-control" placeholder="179">
+                <span class="validation-msg" id="err-height"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="input-weight">Weight (kg) <span class="required">*</span></label>
+                <input type="number" id="input-weight" name="weight" min="1" max="500" step="0.5" value="65" required class="form-control" placeholder="65">
+                <span class="validation-msg" id="err-weight"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="input-age">Age (years) <span class="required">*</span></label>
+                <input type="number" id="input-age" name="age" min="1" max="120" step="1" value="22" required class="form-control" placeholder="22">
+                <span class="validation-msg" id="err-age"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="input-sex">Biological Sex <span class="required">*</span></label>
+                <select id="input-sex" name="sex" required class="form-control">
+                  <option value="male" selected>Male</option>
+                  <option value="female">Female</option>
+                </select>
+                <span class="validation-msg" id="err-sex"></span>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Fitness Goals & Training -->
+          <fieldset class="form-fieldset col-span-2">
+            <legend class="fieldset-legend">Fitness Objective & Resistance Schedule</legend>
+            <div class="fieldset-grid">
+              <div class="form-group">
+                <label for="input-fitness-level">Fitness Level <span class="required">*</span></label>
+                <select id="input-fitness-level" name="fitness_level" required class="form-control">
+                  <option value="beginner" selected>Beginner (0-1 yr training)</option>
+                  <option value="intermediate">Intermediate (1-3 yrs training)</option>
+                  <option value="advanced">Advanced (3+ yrs training)</option>
+                </select>
+                <span class="validation-msg" id="err-fitness-level"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="input-goal">Fitness Goal <span class="required">*</span></label>
+                <select id="input-goal" name="goal" required class="form-control">
+                  <option value="bulking" selected>Bulking (+Surplus Caloric Target)</option>
+                  <option value="maintenance">Maintenance (Energy Balance)</option>
+                  <option value="cutting">Cutting (-Deficit Caloric Target)</option>
+                </select>
+                <span class="validation-msg" id="err-goal"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="input-training-days">Training Days per Week <span class="required">*</span></label>
+                <select id="input-training-days" name="training_days" required class="form-control">
+                  <option value="2">2 Days (Full Body Routine)</option>
+                  <option value="3">3 Days (Full Body / Hybrid)</option>
+                  <option value="4" selected>4 Days (Upper / Lower Split)</option>
+                  <option value="5">5 Days (Upper / Lower / PPL Hybrid)</option>
+                </select>
+                <span class="validation-msg" id="err-training-days"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="input-meals-per-day">Meals per Day <span class="required">*</span></label>
+                <select id="input-meals-per-day" name="meals_per_day" required class="form-control">
+                  <option value="3" selected>3 Meals</option>
+                  <option value="4">4 Meals</option>
+                  <option value="5">5 Meals</option>
+                  <option value="6">6 Meals</option>
+                </select>
+                <span class="validation-msg" id="err-meals-per-day"></span>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Budget & Currency -->
+          <fieldset class="form-fieldset col-span-2">
+            <legend class="fieldset-legend">Daily Nutrition Budget (Egyptian Food Market)</legend>
+            <div class="fieldset-grid">
+              <div class="form-group">
+                <label for="input-min-budget">Minimum Budget <span class="required">*</span></label>
+                <input type="number" id="input-min-budget" name="minimum_budget" min="0" max="5000" step="5" value="50" required class="form-control" placeholder="50">
+                <span class="validation-msg" id="err-min-budget"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="input-max-budget">Maximum Budget <span class="required">*</span></label>
+                <input type="number" id="input-max-budget" name="maximum_budget" min="0" max="10000" step="5" value="200" required class="form-control" placeholder="200">
+                <span class="validation-msg" id="err-max-budget"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="input-currency">Currency</label>
+                <input type="text" id="input-currency" name="currency" value="EGP" readonly class="form-control bg-disabled">
+                <small class="form-text">Egyptian Pound (EGP) anchored to the local food dataset.</small>
+              </div>
+            </div>
+          <!-- Advanced Workout Structure (7-8 Anchored Distribution) -->
+          <div class="col-span-2" style="margin-top: 10px;">
+            <div style="background: rgba(14, 165, 233, 0.05); border: 1px solid rgba(14, 165, 233, 0.35); border-radius: 12px; padding: 16px;">
+              <label for="toggle-anchored-distribution" style="display: flex; align-items: flex-start; gap: 14px; cursor: pointer; margin-bottom: 0;">
+                <input type="checkbox" id="toggle-anchored-distribution" checked style="width: 22px; height: 22px; margin-top: 2px; accent-color: #0ea5e9; cursor: pointer;">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span style="font-weight: 700; color: #fff; font-size: 0.98rem;">⚓ نظام الـ 7-8 تمارين مع تثبيت الحركات الأساسية وتنوع الزوايا (Anchored 7-8 Distribution)</span>
+                    <span style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; font-weight: 700;">RECOMMENDED</span>
+                  </div>
+                  <p style="margin: 6px 0 0 0; font-size: 0.82rem; color: var(--text-muted); line-height: 1.45;">
+                    يستهدف أكبر عضلتين بتمرينين لكل منهما في كل جلسة (مثل الصدر والظهر في الـ Upper)، مع تثبيت تمرين الظهر الأوسط (Mid Back) كحركة أساسية ثابتة بين A و B، وتضمين تمارين أسفل الظهر (Lower Back)، وتنويع زوايا الاستهداف، وتوزيع 7 إلى 8 تمارين مدروسة عبر جميع التقسيمات.
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit Button & Action Bar -->
+        <div class="form-actions">
+          <button type="submit" id="btn-generate" class="btn-primary btn-lg">
+            <span class="btn-content">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              Generate My Recommendation
+            </span>
+            <span class="btn-spinner" style="display: none;">
+              <span class="spinner"></span> Generating your personalized recommendation...
+            </span>
+          </button>
+          
+          <button type="button" id="btn-inspect-profile" class="btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Inspect Current User Memory Profile
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- LOADING PLACEHOLDER -->
+    <div id="loading-indicator" class="card loading-card" style="display: none;">
+      <div class="spinner-large"></div>
+      <h3>Generating Personalized Recommendation</h3>
+      <p>Executing orchestration pipeline across Phase 1 Assessment, Phase 2 Egyptian Food Nutrition Optimization, Phase 3 Resistance Workout Planning, Phase 4 Adaptive Memory, and Phase 5 ML Progression...</p>
+    </div>
+
+    <!-- ERROR DISPLAY SECTION -->
+    <div id="api-error-card" class="card alert alert-danger" style="display: none;">
+      <div class="alert-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div>
+        <h4 id="api-error-title">Recommendation Request Failed</h4>
+        <p id="api-error-message"></p>
+      </div>
+    </div>
+
+    <!-- DASHBOARD RESULTS (Initially hidden, revealed on successful API response) -->
+    <div id="results-dashboard" style="display: none;">
+
+      <!-- SECTION H: SAFETY WARNINGS & ADVISORIES BANNER -->
+      <section id="safety-warnings-section" class="card safety-banner" style="display: none;">
+        <div class="safety-banner-header">
+          <div class="safety-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div>
+            <h3>Safety & Advisory Notifications</h3>
+            <p>Authoritative safety rules and domain advisories emitted by the recommendation engine.</p>
+          </div>
+        </div>
+        <ul id="safety-warnings-list" class="safety-warnings-list"></ul>
+      </section>
+
+      <!-- SECTION A: ATHLETE SUMMARY -->
+      <section class="card summary-card">
+        <div class="section-title-wrap">
+          <h2 class="section-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Section A &bull; Athlete Profile Summary
+          </h2>
+          <span class="badge-neutral" id="summary-user-id">User: demo_user</span>
+        </div>
+        <div class="summary-chips-grid" id="summary-chips-container">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- SECTION B: BODY & ENERGY ASSESSMENT -->
+      <section class="card assessment-card">
+        <div class="section-title-wrap">
+          <h2 class="section-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            Section B &bull; Biometric & Energy Assessment
+          </h2>
+          <span class="badge-phase">Phase 1 Engine &bull; Mifflin-St Jeor</span>
+        </div>
+
+        <div class="assessment-grid">
+          <!-- BMI Metric Card -->
+          <div class="metric-card" id="card-bmi">
+            <div class="metric-label">Body Mass Index (BMI)</div>
+            <div class="metric-value-wrap">
+              <span class="metric-value" id="val-bmi">--</span>
+              <span class="metric-unit">kg/m&sup2;</span>
+            </div>
+            <div class="metric-badge" id="badge-bmi-category">--</div>
+            <div class="metric-footer" id="bmi-footer-note">Standard WHO classification</div>
+          </div>
+
+          <!-- BMR Metric Card -->
+          <div class="metric-card">
+            <div class="metric-label">Basal Metabolic Rate (BMR)</div>
+            <div class="metric-value-wrap">
+              <span class="metric-value" id="val-bmr">--</span>
+              <span class="metric-unit">kcal/day</span>
+            </div>
+            <div class="metric-subtext">Mifflin-St Jeor Formula</div>
+            <div class="metric-footer">Resting energy consumption</div>
+          </div>
+
+          <!-- TDEE Metric Card -->
+          <div class="metric-card">
+            <div class="metric-label">Total Energy Expenditure (TDEE)</div>
+            <div class="metric-value-wrap">
+              <span class="metric-value" id="val-tdee">--</span>
+              <span class="metric-unit">kcal/day</span>
+            </div>
+            <div class="metric-subtext" id="val-activity-mult">Activity Multiplier: --</div>
+            <div class="metric-footer">Maintenance energy requirement</div>
+          </div>
+
+          <!-- Target Calories Metric Card -->
+          <div class="metric-card metric-card-highlight">
+            <div class="metric-label">Prescribed Daily Target</div>
+            <div class="metric-value-wrap">
+              <span class="metric-value" id="val-target-calories">--</span>
+              <span class="metric-unit">kcal/day</span>
+            </div>
+            <div class="metric-badge badge-goal" id="badge-target-goal">--</div>
+            <div class="metric-footer" id="target-calories-delta">Surplus/Deficit applied</div>
+          </div>
+        </div>
+
+        <!-- Macronutrient Breakdown -->
+        <div class="macro-breakdown-container">
+          <h4 class="sub-heading">Macronutrient Target Distribution</h4>
+          <div class="macro-cards-grid">
+            <div class="macro-card macro-protein">
+              <div class="macro-header">
+                <span class="macro-name">Protein</span>
+                <span class="macro-grams" id="val-protein-g">-- g</span>
+              </div>
+              <div class="macro-progress">
+                <div class="macro-bar" id="bar-protein" style="width: 30%;"></div>
+              </div>
+              <div class="macro-footer">
+                <span id="val-protein-kcal">-- kcal</span>
+                <span>(4 kcal/g)</span>
+              </div>
+            </div>
+
+            <div class="macro-card macro-carbs">
+              <div class="macro-header">
+                <span class="macro-name">Carbohydrates</span>
+                <span class="macro-grams" id="val-carbs-g">-- g</span>
+              </div>
+              <div class="macro-progress">
+                <div class="macro-bar" id="bar-carbs" style="width: 45%;"></div>
+              </div>
+              <div class="macro-footer">
+                <span id="val-carbs-kcal">-- kcal</span>
+                <span>(4 kcal/g)</span>
+              </div>
+            </div>
+
+            <div class="macro-card macro-fat">
+              <div class="macro-header">
+                <span class="macro-name">Healthy Dietary Fat</span>
+                <span class="macro-grams" id="val-fat-g">-- g</span>
+              </div>
+              <div class="macro-progress">
+                <div class="macro-bar" id="bar-fat" style="width: 25%;"></div>
+              </div>
+              <div class="macro-footer">
+                <span id="val-fat-kcal">-- kcal</span>
+                <span>(9 kcal/g, 25% target)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION C: NUTRITION PLAN (AUTHENTIC EGYPTIAN FOODS) -->
+      <section class="card nutrition-card">
+        <div class="section-title-wrap">
+          <h2 class="section-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+            Section C &bull; Generated Daily Meal Plan
+          </h2>
+          <span class="badge-phase">Phase 2 Engine &bull; Canonical 100 Food Foundation</span>
+        </div>
+
+        <!-- Nutrition Target vs Actual Balance Strip -->
+        <div class="nutrition-balance-grid">
+          <div class="balance-item">
+            <div class="balance-label">Prescribed vs Actual Calories</div>
+            <div class="balance-vals">
+              <span class="balance-actual" id="val-nut-actual-cal">--</span>
+              <span class="balance-slash">/</span>
+              <span class="balance-target" id="val-nut-target-cal">-- kcal</span>
+            </div>
+            <div class="balance-dev" id="val-nut-cal-dev">Deviation: --%</div>
+          </div>
+
+          <div class="balance-item">
+            <div class="balance-label">Protein Balance</div>
+            <div class="balance-vals">
+              <span class="balance-actual" id="val-nut-actual-pro">--</span>
+              <span class="balance-slash">/</span>
+              <span class="balance-target" id="val-nut-target-pro">-- g</span>
+            </div>
+            <div class="balance-dev" id="val-nut-pro-dev">Deviation: --%</div>
+          </div>
+
+          <div class="balance-item">
+            <div class="balance-label">Carbohydrate Balance</div>
+            <div class="balance-vals">
+              <span class="balance-actual" id="val-nut-actual-carb">--</span>
+              <span class="balance-slash">/</span>
+              <span class="balance-target" id="val-nut-target-carb">-- g</span>
+            </div>
+            <div class="balance-dev" id="val-nut-carb-dev">Deviation: --%</div>
+          </div>
+
+          <div class="balance-item">
+            <div class="balance-label">Fat Balance</div>
+            <div class="balance-vals">
+              <span class="balance-actual" id="val-nut-actual-fat">--</span>
+              <span class="balance-slash">/</span>
+              <span class="balance-target" id="val-nut-target-fat">-- g</span>
+            </div>
+            <div class="balance-dev" id="val-nut-fat-dev">Deviation: --%</div>
+          </div>
+
+          <div class="balance-item">
+            <div class="balance-label">Daily Cost & Feasibility</div>
+            <div class="balance-vals">
+              <span class="balance-actual" id="val-nut-daily-cost">--</span>
+              <span class="balance-target">EGP</span>
+            </div>
+            <div class="feasibility-badge" id="badge-budget-feasible">--</div>
+          </div>
+        </div>
+
+        <!-- Nutrition Diversity & Quality Strip -->
+        <div class="nutrition-quality-strip" id="nutrition-quality-strip" style="display: none;">
+          <div class="quality-item">
+            <span class="quality-label">Dietary Diversity Score:</span>
+            <span class="quality-value" id="val-nut-diversity">--%</span>
+          </div>
+          <div class="quality-item">
+            <span class="quality-label">Meal Distribution:</span>
+            <span class="quality-value" id="val-nut-meal-count">-- Meals Allocated</span>
+          </div>
+          <div class="quality-item">
+            <span class="quality-label">Food Composition:</span>
+            <span class="quality-value" id="val-nut-composition">Protein &#10003; Carb &#10003; Veg/Fat &#10003;</span>
+          </div>
+        </div>
+
+        <!-- Repetition Transparency Banner -->
+        <div id="nutrition-repetition-container" class="alert alert-info" style="display: none;">
+          <div class="repetition-header">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <strong>Controlled Food Repetition Rationale:</strong>
+          </div>
+          <ul id="nutrition-repetition-list"></ul>
+        </div>
+
+        <!-- Nutrition Engine Warnings (if any) -->
+        <div id="nutrition-warnings-container" class="alert alert-warning" style="display: none;">
+          <strong>Nutrition Planning Advisories:</strong>
+          <ul id="nutrition-warnings-list"></ul>
+        </div>
+
+        <!-- Meals Container -->
+        <div class="meals-list" id="meals-container">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- SECTION D: WORKOUT PLAN -->
+      <section class="card workout-card">
+        <div class="section-title-wrap">
+          <h2 class="section-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 5v14M18 5v14M4 8h4M16 8h4M4 16h4M16 16h4M8 12h8"/></svg>
+            Section D &bull; Personalized Resistance Workout Routine
+          </h2>
+          <span class="badge-phase">Phase 3 & 4 Engines &bull; Adaptive Split</span>
+        </div>
+
+        <!-- Workout Routine Metadata Header -->
+        <div class="workout-meta-bar">
+          <div class="meta-item">
+            <span class="meta-label">Split Type:</span>
+            <span class="meta-value" id="val-split-type">--</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Weekly Schedule:</span>
+            <span class="meta-value" id="val-workout-days-count">-- Days/Week</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Experience Tier:</span>
+            <span class="meta-value" id="val-workout-level">--</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Muscle Frequency:</span>
+            <span class="meta-value" id="val-muscle-frequency">--</span>
+          </div>
+          <div class="meta-item" id="meta-coverage-box" style="display: none;">
+            <span class="meta-label">Target Coverage:</span>
+            <span class="meta-value" id="val-target-coverage">--</span>
+          </div>
+          <div class="meta-item" id="meta-structure-box">
+            <span class="meta-label">Structure Mode:</span>
+            <span class="meta-value" id="val-workout-structure" style="color: #38bdf8;">--</span>
+          </div>
+        </div>
+
+        <!-- Day Selector Tabs -->
+        <div class="day-tabs-nav" id="workout-day-tabs">
+          <!-- Dynamic Tabs -->
+        </div>
+
+        <!-- Active Day Workout Content -->
+        <div id="workout-day-content" class="workout-day-content">
+          <!-- Dynamic Exercise Cards & Warmup -->
+        </div>
+
+        <!-- SECTION D2: WEEKLY WORKOUT COVERAGE & ANATOMICAL BALANCE -->
+        <div class="workout-coverage-card" id="workout-coverage-section" style="display: none; margin-top: 24px;">
+          <div class="coverage-header">
+            <div class="coverage-title-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <div>
+                <h3 class="coverage-title">Weekly Workout Coverage & Quality Analysis</h3>
+                <p class="coverage-subtitle">Phase 9B Biomechanical Verification &bull; Multi-Angle Anatomical Rotation</p>
+              </div>
+            </div>
+            <span class="badge-phase">Authoritative Quality Calibration</span>
+          </div>
+
+          <!-- Metrics Grid -->
+          <div class="coverage-metrics-grid">
+            <div class="cov-metric-card">
+              <div class="cov-metric-label">Target Area Coverage</div>
+              <div class="cov-metric-val" id="cov-val-coverage">--%</div>
+              <div class="cov-progress-bg"><div class="cov-progress-bar" id="bar-cov-coverage" style="width: 0%;"></div></div>
+              <div class="cov-metric-footer">Reference anatomy covered</div>
+            </div>
+
+            <div class="cov-metric-card">
+              <div class="cov-metric-label">Target Area Diversity</div>
+              <div class="cov-metric-val" id="cov-val-diversity">--%</div>
+              <div class="cov-progress-bg"><div class="cov-progress-bar" id="bar-cov-diversity" style="width: 0%;"></div></div>
+              <div class="cov-metric-footer">Unique angles & sub-targets</div>
+            </div>
+
+            <div class="cov-metric-card">
+              <div class="cov-metric-label">Muscle Group Balance</div>
+              <div class="cov-metric-val" id="cov-val-balance">--%</div>
+              <div class="cov-progress-bg"><div class="cov-progress-bar" id="bar-cov-balance" style="width: 0%;"></div></div>
+              <div class="cov-metric-footer">Agonist/Antagonist balance</div>
+            </div>
+
+            <div class="cov-metric-card">
+              <div class="cov-metric-label">Unique Target Areas</div>
+              <div class="cov-metric-val" id="cov-val-unique-count">--</div>
+              <div class="cov-metric-footer" id="cov-val-repeats-footer">Strategic repeats: --</div>
+            </div>
+          </div>
+
+          <!-- Covered Target Areas Checklist -->
+          <div class="target-areas-checklist-container">
+            <h4 class="checklist-title">Weekly Target Areas Successfully Addressed:</h4>
+            <div class="target-areas-chips-grid" id="covered-target-areas-list">
+              <!-- Populated dynamically via JS: ✓ Upper Chest, ✓ Lats, etc. -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION F: ADAPTATION & PREFERENCE SUMMARY -->
+      <section class="card adaptation-card">
+        <div class="section-title-wrap">
+          <h2 class="section-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            Section F &bull; Adaptive Feedback & Preference Memory
+          </h2>
+          <span class="badge-phase">Phase 4 Engine &bull; Learned Memory</span>
+        </div>
+
+        <div class="adaptation-status-box" id="adaptation-status-box">
+          <div class="adaptation-indicator" id="adaptation-indicator-badge">
+            <!-- Dynamic: Adapted: True / False -->
+          </div>
+          <div class="adaptation-status-text" id="adaptation-summary-text">
+            No previous feedback has modified this recommendation yet.
+          </div>
+        </div>
+
+        <div class="adaptation-actions-bar" style="display: flex; gap: 10px; margin: 14px 0 20px 0; flex-wrap: wrap;">
+          <button type="button" id="btn-inspect-profile-sec-f" class="btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Inspect Athlete Memory Profile
+          </button>
+          <button type="button" id="btn-reapply-adaptation-sec-f" class="btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            Re-Apply Adaptive Preferences & Refresh Routine
+          </button>
+        </div>
+
+        <div class="adaptation-grid">
+          <!-- Substitutions Made -->
+          <div class="sub-card">
+            <h4>Exercise Substitutions Executed</h4>
+            <div id="substitutions-list" class="sub-list">
+              <p class="text-muted">No substitutions required for this routine.</p>
+            </div>
+          </div>
+
+          <!-- Blocked & Discouraged Exercises -->
+          <div class="sub-card">
+            <h4>Safety Blocked & Discouraged Exercises</h4>
+            <div id="blocked-exercises-container">
+              <p class="text-muted">No exercises currently blocked or discouraged.</p>
+            </div>
+          </div>
+
+          <!-- Equipment Preference Weights -->
+          <div class="sub-card">
+            <h4>Equipment Preference Weights</h4>
+            <div id="equipment-weights-container" class="equipment-weights-list">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Adaptive Notes -->
+          <div class="sub-card">
+            <h4>Adaptive Audit Notes</h4>
+            <div id="adaptive-notes-container">
+              <p class="text-muted">Standard baseline recommendation allocated.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION G: AI PROGRESSION RECOMMENDATION (PHASE 5 ML) -->
+      <section class="card ml-card">
+        <div class="section-title-wrap">
+          <h2 class="section-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+            Section G &bull; AI Progression Recommendation
+          </h2>
+          <span class="badge-phase">Phase 5 Engine &bull; Supervised Random Forest</span>
+        </div>
+
+        <div class="ml-result-grid">
+          <!-- Primary Action Card -->
+          <div class="ml-action-card">
+            <div class="ml-action-label">Recommended Training Progression</div>
+            <div class="ml-action-badge" id="ml-action-badge">--</div>
+            <div class="ml-confidence-wrap">
+              <span>Model Confidence:</span>
+              <strong id="ml-confidence-val">--%</strong>
+            </div>
+            <div class="confidence-bar-bg">
+              <div class="confidence-bar-fill" id="ml-confidence-bar" style="width: 0%;"></div>
+            </div>
+            <div class="ml-metadata-tags">
+              <span class="badge-neutral" id="ml-model-type">Model: Random Forest Classifier</span>
+              <span class="badge-neutral" id="ml-model-version">Version: --</span>
+              <span class="badge-neutral" id="ml-safety-override">Safety Override: False</span>
+            </div>
+          </div>
+
+          <!-- Class Probabilities Breakdown -->
+          <div class="ml-probs-card">
+            <h4>Class Probability Distribution</h4>
+            <div class="prob-row">
+              <span class="prob-name">INCREASE_LOAD</span>
+              <div class="prob-bar-container">
+                <div class="prob-bar" id="bar-prob-increase-load" style="width: 0%;"></div>
+              </div>
+              <span class="prob-val" id="val-prob-increase-load">0.0%</span>
+            </div>
+
+            <div class="prob-row">
+              <span class="prob-name">INCREASE_REPS</span>
+              <div class="prob-bar-container">
+                <div class="prob-bar" id="bar-prob-increase-reps" style="width: 0%;"></div>
+              </div>
+              <span class="prob-val" id="val-prob-increase-reps">0.0%</span>
+            </div>
+
+            <div class="prob-row">
+              <span class="prob-name">MAINTAIN</span>
+              <div class="prob-bar-container">
+                <div class="prob-bar" id="bar-prob-maintain" style="width: 0%;"></div>
+              </div>
+              <span class="prob-val" id="val-prob-maintain">0.0%</span>
+            </div>
+
+            <div class="prob-row">
+              <span class="prob-name">DELOAD</span>
+              <div class="prob-bar-container">
+                <div class="prob-bar" id="bar-prob-deload" style="width: 0%;"></div>
+              </div>
+              <span class="prob-val" id="val-prob-deload">0.0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clinical/Physiological Justification Explanation -->
+        <div class="ml-explanation-box">
+          <h4>Physiological Progression Justification</h4>
+          <p id="ml-explanation-text">--</p>
+        </div>
+
+        <div class="scientific-honesty-notice">
+          <strong>Academic & Scientific Transparency Note:</strong>
+          The supervised machine learning model was trained and evaluated using a controlled synthetic dataset of 25,000 athletic sessions. Predictions provide educational fitness guidance and progressive overload suggestions; they are not clinical diagnoses or medical prescriptions. The deterministic Phase 4 safety hierarchy strictly overrides ML outputs whenever pain or injury risks are signaled.
+        </div>
+      </section>
+
+    </div><!-- End of #results-dashboard -->
+
+    <!-- USER PREFERENCE MODAL / INSPECTOR -->
+    <div id="profile-modal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-profile-title">
+      <div class="modal-backdrop" id="modal-backdrop"></div>
+      <div class="modal-content card">
+        <div class="modal-header">
+          <h3 id="modal-profile-title">User Adaptive Memory Profile Inspector</h3>
+          <button type="button" class="btn-close" id="btn-close-modal" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal-body" id="modal-profile-body">
+          <div class="spinner"></div> Loading user memory profile...
+        </div>
+      </div>
+    </div>
+
+    <!-- EXERCISE FEEDBACK MODAL -->
+    <div id="feedback-modal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title">
+      <div class="modal-backdrop" id="feedback-modal-backdrop"></div>
+      <div class="modal-content card modal-lg">
+        <div class="modal-header">
+          <h3 id="feedback-modal-title">Submit Exercise Performance Feedback</h3>
+          <button type="button" class="btn-close" id="btn-close-feedback-modal" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="exercise-feedback-target" id="feedback-target-summary">
+            <!-- Exercise info dynamically injected -->
+          </div>
+
+          <form id="exercise-feedback-form">
+            <input type="hidden" id="fb-user-id" name="user_id">
+            <input type="hidden" id="fb-exercise-id" name="exercise_id">
+            <input type="hidden" id="fb-body-region" name="body_region">
+
+            <!-- Quick Action Radio / Buttons -->
+            <div class="feedback-quick-actions">
+              <label class="quick-action-btn like-btn">
+                <input type="radio" name="quick_type" value="like" checked>
+                <span>👍 Liked Exercise</span>
+              </label>
+              <label class="quick-action-btn dislike-btn">
+                <input type="radio" name="quick_type" value="dislike">
+                <span>👎 Disliked Exercise</span>
+              </label>
+              <label class="quick-action-btn pain-btn">
+                <input type="radio" name="quick_type" value="pain">
+                <span>⚠️ Pain / Discomfort</span>
+              </label>
+            </div>
+
+            <!-- Detailed Telemetry Controls -->
+            <div class="fieldset-grid mt-3">
+              <div class="form-group">
+                <label for="fb-weight">Weight Lifted (kg)</label>
+                <input type="number" id="fb-weight" name="weight_lifted" min="0" max="500" step="0.5" value="40" class="form-control">
+              </div>
+
+              <div class="form-group">
+                <label for="fb-reps">Reps Completed</label>
+                <input type="number" id="fb-reps" name="reps_done" min="1" max="100" step="1" value="10" class="form-control">
+              </div>
+
+              <div class="form-group">
+                <label for="fb-sets">Sets Completed</label>
+                <input type="number" id="fb-sets" name="sets_done" min="1" max="20" step="1" value="3" class="form-control">
+              </div>
+
+              <div class="form-group">
+                <label for="fb-rpe">RPE Exertion (1.0 - 10.0)</label>
+                <input type="number" id="fb-rpe" name="rpe" min="1.0" max="10.0" step="0.5" value="7.5" class="form-control">
+                <small class="form-text">Borg CR10 Scale (7.0-8.5 is optimal).</small>
+              </div>
+
+              <div class="form-group">
+                <label for="fb-difficulty">Subjective Difficulty</label>
+                <select id="fb-difficulty" name="difficulty" class="form-control">
+                  <option value="too_easy">Too Easy</option>
+                  <option value="optimal" selected>Optimal</option>
+                  <option value="hard">Hard</option>
+                  <option value="failed">Failed Prescribed Load</option>
+                </select>
+              </div>
+
+              <div class="form-group flex-center">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="fb-completed" name="completed" checked>
+                  <span>Session Completed</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Feedback Response Status Banner -->
+            <div id="feedback-response-banner" class="alert mt-3" style="display: none;"></div>
+
+            <div class="modal-actions mt-3">
+              <button type="submit" id="btn-submit-feedback" class="btn-primary">
+                Submit Feedback to Adaptive Memory
+              </button>
+              <button type="button" id="btn-regen-after-feedback" class="btn-success" style="display: none;">
+                Regenerate Recommendation with Updated Preferences &rarr;
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE INTRA-WORKOUT SET AUTO-REGULATION MODAL -->
+    <div id="set-tracker-modal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="set-tracker-modal-title">
+      <div class="modal-backdrop" id="set-tracker-modal-backdrop"></div>
+      <div class="modal-content card modal-lg">
+        <div class="modal-header">
+          <div>
+            <h3 id="set-tracker-modal-title">⚡ Live Set Auto-Regulation & Proximity-to-Failure Tracker</h3>
+            <span class="badge-phase" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">
+              Phase 10 &bull; Real-Time Hypertrophic Failure Targeting
+            </span>
+          </div>
+          <button type="button" class="btn-close" id="btn-close-set-tracker-modal" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <!-- Exercise Header Target -->
+          <div class="exercise-feedback-target" id="set-tracker-target-summary" style="background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border-subtle); padding: 14px; border-radius: var(--border-radius-sm);">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Active Set Progress Indicator -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; background: rgba(30, 41, 59, 0.5); padding: 10px 16px; border-radius: var(--border-radius-sm);">
+            <div>
+              <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Current Progress</span>
+              <div id="set-tracker-step-badge" style="font-weight: 700; color: #38bdf8; font-size: 1.05rem;">Set 1 of 3</div>
+            </div>
+            <div id="set-tracker-status-chip" style="font-size: 0.75rem; padding: 4px 10px; border-radius: 9999px; background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3);">
+              Baseline Calibration
+            </div>
+          </div>
+
+          <form id="set-tracker-form" style="margin-top: 16px;">
+            <div class="fieldset-grid">
+              <div class="form-group">
+                <label for="st-weight">Weight Lifted (kg)</label>
+                <input type="number" id="st-weight" name="weight" min="0" max="500" step="0.5" value="12" class="form-control" required>
+              </div>
+
+              <div class="form-group">
+                <label for="st-reps">Reps Completed</label>
+                <input type="number" id="st-reps" name="reps" min="1" max="100" step="1" value="15" class="form-control" required>
+              </div>
+
+              <div class="form-group">
+                <label for="st-target-reps">Target Reps</label>
+                <input type="number" id="st-target-reps" name="target_reps" min="1" max="100" step="1" value="15" class="form-control" readonly style="background: rgba(15, 23, 42, 0.6); color: var(--text-muted);">
+              </div>
+            </div>
+
+            <!-- Proximity to Failure / Strain Question -->
+            <div style="margin-top: 16px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: var(--border-radius-sm); padding: 14px;">
+              <label style="display: block; font-weight: 600; color: #93c5fd; font-size: 0.92rem; margin-bottom: 8px;">
+                ❓ Did you feel any strain or struggle during the last two repetitions?
+              </label>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+                <label style="display: flex; align-items: center; gap: 8px; background: rgba(30, 41, 59, 0.7); padding: 10px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border-subtle);">
+                  <input type="radio" name="strain_feedback" value="no" checked>
+                  <div>
+                    <strong style="color: #6ee7b7; font-size: 0.85rem;">No, felt light / easy</strong>
+                    <div style="font-size: 0.72rem; color: var(--text-muted);">3+ reps left (RIR &ge; 3). Model will elevate load!</div>
+                  </div>
+                </label>
+
+                <label style="display: flex; align-items: center; gap: 8px; background: rgba(30, 41, 59, 0.7); padding: 10px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border-subtle);">
+                  <input type="radio" name="strain_feedback" value="yes">
+                  <div>
+                    <strong style="color: #fcd34d; font-size: 0.85rem;">Yes, felt clear strain</strong>
+                    <div style="font-size: 0.72rem; color: var(--text-muted);">1-2 reps left (RIR 1-2). Ideal hypertrophic zone.</div>
+                  </div>
+                </label>
+
+                <label style="display: flex; align-items: center; gap: 8px; background: rgba(30, 41, 59, 0.7); padding: 10px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border-subtle);">
+                  <input type="radio" name="strain_feedback" value="failure">
+                  <div>
+                    <strong style="color: #fca5a5; font-size: 0.85rem;">Hit complete failure</strong>
+                    <div style="font-size: 0.72rem; color: var(--text-muted);">0 reps left. Model will stabilize or deload.</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="modal-actions mt-3">
+              <button type="submit" id="btn-eval-set" class="btn-primary" style="background: linear-gradient(135deg, #2563eb, #3b82f6);">
+                Calculate Next Set Recommendation &rarr;
+              </button>
+            </div>
+          </form>
+
+          <!-- Recommendation Result Card (Hidden until submitted) -->
+          <div id="set-rec-result-card" style="display: none; margin-top: 18px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: var(--border-radius-sm); padding: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+              <div>
+                <span id="set-rec-target-label" style="font-size: 0.75rem; text-transform: uppercase; color: #34d399; font-weight: 700; letter-spacing: 0.05em;">RECOMMENDED NEXT SET</span>
+                <h4 id="set-rec-title" style="font-family: var(--font-heading); font-size: 1.25rem; color: #fff; margin: 4px 0 0 0;">Set 2: 14.0 kg &times; 12 reps</h4>
+              </div>
+              <span id="set-rec-badge" class="role-badge role-compound" style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 0.82rem; padding: 4px 10px;">
+                Potentiation Calibration
+              </span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 14px; background: rgba(11, 15, 25, 0.6); padding: 12px; border-radius: 6px; text-align: center;">
+              <div>
+                <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Next Load</div>
+                <div id="set-rec-weight-val" style="font-size: 1.15rem; font-weight: 700; color: #38bdf8;">14.0 kg</div>
+                <div id="set-rec-weight-delta" style="font-size: 0.72rem; color: #34d399;">+2.0 kg</div>
+              </div>
+              <div>
+                <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Target Reps</div>
+                <div id="set-rec-reps-val" style="font-size: 1.15rem; font-weight: 700; color: #fff;">12 reps</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted);">AMRAP safe</div>
+              </div>
+              <div>
+                <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Target RIR</div>
+                <div id="set-rec-rir-val" style="font-size: 1.15rem; font-weight: 700; color: #fbbf24;">1-2 RIR</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted);">Proximity</div>
+              </div>
+              <div>
+                <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Est. 1RM</div>
+                <div id="set-rec-1rm-val" style="font-size: 1.15rem; font-weight: 700; color: #a78bfa;">18.0 kg</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted);">Epley</div>
+              </div>
+            </div>
+
+            <div style="margin-top: 12px; font-size: 0.82rem; color: #e2e8f0; line-height: 1.45;">
+              <strong style="color: #6ee7b7;">Coaching Cue:</strong> <span id="set-rec-cue">"Weight increased to 14.0kg..."</span>
+            </div>
+
+            <div id="set-rec-explanation" style="margin-top: 8px; font-size: 0.74rem; color: var(--text-muted); border-top: 1px dashed rgba(255, 255, 255, 0.1); padding-top: 8px;">
+              <!-- Biomechanical rationale -->
+            </div>
+
+            <div class="modal-actions mt-3">
+              <button type="button" id="btn-accept-next-set" class="btn-success" style="width: 100%; justify-content: center; font-size: 0.9rem;">
+                Apply & Advance to Next Set &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SMART FOOD REPLACEMENT MODAL -->
+    <div id="replacement-modal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="replacement-modal-title">
+      <div class="modal-backdrop" id="replacement-modal-backdrop"></div>
+      <div class="modal-content card modal-lg">
+        <div class="modal-header">
+          <div>
+            <h3 id="replacement-modal-title">Smart Food Replacement & Substitution</h3>
+            <span class="badge-phase">Multi-Objective Nutritional Distance Optimization</span>
+          </div>
+          <button type="button" class="btn-close" id="btn-close-replacement-modal" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <!-- Target Original Food Summary -->
+          <div class="original-food-target-card" id="replacement-original-target">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Loading State -->
+          <div id="replacement-loading" style="display: none; text-align: center; padding: 24px;">
+            <div class="spinner-large"></div>
+            <p>Finding nutritionally compatible alternatives from authentic Egyptian database...</p>
+          </div>
+
+          <!-- Applying Replacement State -->
+          <div id="replacement-applying" style="display: none; text-align: center; padding: 24px;">
+            <div class="spinner-large"></div>
+            <p>Applying replacement via /api/v1/nutrition/replace/apply and recalculating authoritative plan totals...</p>
+          </div>
+
+          <!-- Error Banner -->
+          <div id="replacement-error-banner" class="alert alert-danger" style="display: none;"></div>
+
+          <!-- Alternatives Container -->
+          <div id="replacement-alternatives-container" class="replacement-alternatives-list">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="modal-actions mt-3" style="justify-content: flex-end;">
+            <button type="button" class="btn-secondary" id="btn-cancel-replacement">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION: ACADEMIC SYSTEM ARCHITECTURE / ABOUT -->
+
+    <section class="card about-card">
+      <div class="section-title-wrap">
+        <h2 class="section-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+          System Information & Academic Architecture
+        </h2>
+        <span class="badge-neutral">Graduation Capstone Project</span>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-box">
+          <h4>1. Scientific Biometrics</h4>
+          <p>Phase 1 leverages the clinically recognized Mifflin-St Jeor equation with sex-specific baseline constants, standard BMI categorization, activity factor multipliers, and protein thresholds (1.6–2.2 g/kg).</p>
+        </div>
+
+        <div class="about-box">
+          <h4>2. Egyptian Food Optimization</h4>
+          <p>Phase 2 dynamically allocates authentic Egyptian meals (such as Ful Medames, Koshari, grilled poultry, lentils, and baladi bread) while adhering to strict calorie targets, macro ratios, and user daily budgets in EGP.</p>
+        </div>
+
+        <div class="about-box">
+          <h4>3. Adaptive Workout Generation</h4>
+          <p>Phase 3 & 4 deliver 2-to-5 day training splits (Full Body, Upper/Lower, PPL) balancing compound foundation lifts and isolation accessories, with structured warm-up mobility phases and equipment fallbacks.</p>
+        </div>
+
+        <div class="about-box">
+          <h4>4. Safety Hierarchy & ML Progression</h4>
+          <p>Safety is strictly enforced: pain signals immediately block movements and invoke biomechanical substitutes. Supervised Random Forest models forecast progression (increase load/reps, maintain, deload) while respecting safety overrides.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-container">
+      <p>&copy; 2026 Smart Adaptive Gym & Nutrition Recommendation System. Designed for Academic Demonstration.</p>
+      <p class="footer-subtext">Deterministic Biometrics &bull; Authentic Egyptian Nutrition &bull; Adaptive Feedback Memory &bull; Random Forest Progression &bull; FastAPI Backend</p>
+    </div>
+  </footer>
+
+  <!-- Floating Chatbot Widget Button -->
+  <button id="chat-widget-fab" class="chat-widget-fab" title="تحدث مع كابتن الجيم والتغذية الذكي">
+    <div class="chat-fab-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+    </div>
+    <div class="chat-fab-badge">
+      <span class="chat-pulse-dot"></span>
+      <span>كابتن ذكي / Chat AI</span>
+    </div>
+  </button>
+
+  <!-- Chatbot Popup Window -->
+  <div id="chat-window" class="chat-window" aria-live="polite">
+    <!-- Header -->
+    <div class="chat-header">
+      <div class="chat-header-info">
+        <div class="chat-avatar">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 5v14M18 5v14M2 9h4M18 9h4M2 15h4M18 15h4M6 12h12"></path>
+          </svg>
+        </div>
+        <div class="chat-title-group">
+          <h3>كابتن الجيم والتغذية الذكي</h3>
+          <div class="chat-subtitle">
+            <span class="chat-pulse-dot"></span>
+            <span>Groq AI & Mifflin-St Jeor مفعّل</span>
+          </div>
+        </div>
+      </div>
+      <div class="chat-header-actions">
+        <button id="chat-clear-btn" class="chat-btn-icon" title="مسح المحادثة">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </button>
+        <button id="chat-close-btn" class="chat-btn-icon" title="إغلاق">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages Container -->
+    <div id="chat-messages" class="chat-messages">
+      <div class="chat-msg bot">
+        <div class="chat-msg-content">
+          أهلاً بك يا بطل! 👋 أنا مساعدك الذكي في منصة <strong>Smart Adaptive Gym</strong>.<br><br>
+          أنا هنا لمساعدتك في كل ما تحتاجه:<br>
+          1. 🎯 <strong>حساب سعراتك والماكروز بدقة</strong> وفق معادلة Mifflin-St Jeor (اكتب: 'احسب سعراتي' مع وزنك وطولك وسنك).<br>
+          2. 🥗 <strong>الاستفسار عن الأغذية والوجبات المصرية</strong> والبدائل الصحية المعتمدة.<br>
+          3. 💪 <strong>تمارين الجيم وجداول التدريب</strong> وتكنيك الوقاية من الإصابات.<br><br>
+          تحب نبدأ بإيه اليوم؟
+        </div>
+        <div class="chat-msg-time">الآن</div>
+      </div>
+    </div>
+
+    <!-- Quick Suggestions Bar -->
+    <div id="chat-suggestions" class="chat-suggestions">
+      <button class="chat-chip" data-msg="احسب سعراتي: وزني 80 وطولي 175 وسني 24 وولد وبتمرن 4 أيام وعايز أنشف">🎯 احسب سعراتي</button>
+      <button class="chat-chip" data-msg="بديل لصدور الفراخ">🍗 بديل لصدور الفراخ</button>
+      <button class="chat-chip" data-msg="عايز تمرين لعضلة الصدر العلوي">💪 تمرين للصدر العلوي</button>
+      <button class="chat-chip" data-msg="سعرات الجبنة القريش والشوفان">🥗 سعرات الجبنة القريش</button>
+    </div>
+
+    <!-- Input Bar -->
+    <div class="chat-input-bar">
+      <textarea id="chat-input-field" class="chat-input-field" placeholder="اكتب سؤالك هنا (مثال: احسب سعراتي، بديل الشوفان...)" rows="1"></textarea>
+      <button id="chat-send-btn" class="chat-btn-send" title="إرسال">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script src="js/chatbot.js"></script>
+</body>
+</html>

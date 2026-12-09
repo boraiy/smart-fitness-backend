@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gym-recommendation-system"
+version = "1.0.0"
+description = "Smart Adaptive Gym & Nutrition Recommendation System"
+authors = [{ name = "Doctor_PC" }]
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.0.0",
+    "pytest>=8.0.0",
+    "scikit-learn>=1.3.0",
+    "joblib>=1.3.0",
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    "fastapi>=0.100.0",
+    "httpx>=0.25.0",
+    "uvicorn>=0.25.0"
+]
+
+[tool.pyrefly]
+search-path = [
+    ".",
+    "app"
+]
+python-interpreter-path = "C:/Users/Doctor_PC/AppData/Local/Programs/Python/Python312/python.exe"
+site-package-path = [
+    "C:/Users/Doctor_PC/AppData/Local/Programs/Python/Python312/Lib/site-packages",
+    "C:/Users/Doctor_PC/AppData/Local/Programs/Python/Python310/lib/site-packages"
+]
+python-version = "3.12.0"
+python-platform = "windows"
+ignore-missing-imports = ["*"]
+disable-type-errors-in-ide = true
+
+[tool.pyrefly.errors]
+missing-import = false
+bad-argument-type = false
+unsupported-operation = false
+missing-attribute = false
+missing-argument = false
+not-callable = false
+unknown-name = false
+no-matching-overload = false
+bad-assignment = false
+unexpected-keyword = false
+bad-keyword-argument = false

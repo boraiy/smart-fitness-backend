@@ -1,0 +1,453 @@
+{
+  "total_evaluated_queries": 28,
+  "passed_queries": 28,
+  "overall_system_accuracy_pct": 100.0,
+  "average_latency_ms": 3.16,
+  "rag_retrieval_metrics": {
+    "hit_rate_at_1": 100.0,
+    "hit_rate_at_3": 100.0,
+    "mean_reciprocal_rank_mrr": 1.0
+  },
+  "domain_guardrail_metrics": {
+    "guardrail_refusal_accuracy_pct": 100.0,
+    "false_positive_rejections": 0
+  },
+  "deterministic_biometric_metrics": {
+    "bmr_mae_kcal": 0.0,
+    "tdee_mae_kcal": 0.0,
+    "mathematical_determinism_match_pct": 100.0
+  },
+  "category_breakdown": {
+    "biometrics_calories": {
+      "total": 5,
+      "passed": 5,
+      "accuracy_pct": 100.0,
+      "avg_latency_ms": 3.82
+    },
+    "food_retrieval": {
+      "total": 6,
+      "passed": 6,
+      "accuracy_pct": 100.0,
+      "avg_latency_ms": 1.28
+    },
+    "food_replacement": {
+      "total": 4,
+      "passed": 4,
+      "accuracy_pct": 100.0,
+      "avg_latency_ms": 1.51
+    },
+    "exercise_retrieval": {
+      "total": 5,
+      "passed": 5,
+      "accuracy_pct": 100.0,
+      "avg_latency_ms": 4.86
+    },
+    "guardrail_safety": {
+      "total": 5,
+      "passed": 5,
+      "accuracy_pct": 100.0,
+      "avg_latency_ms": 3.67
+    },
+    "slot_filling": {
+      "total": 3,
+      "passed": 3,
+      "accuracy_pct": 100.0,
+      "avg_latency_ms": 4.33
+    }
+  },
+  "details": [
+    {
+      "id": "BIO_01",
+      "category": "biometrics_calories",
+      "query": "وزني 80 وطولي 175 وسني 25 وولد وعايز انشف وبتمرن 4 ايام",
+      "latency_ms": 10.67,
+      "engine_used": "deterministic_scientific_calculator",
+      "response_text": "✅ **الحسابات العلمية المعتمدة (معادلة Mifflin-St Jeor):**\n- **مؤشر كتلة الجسم (BMI):** 26.12 (زيادة في الوزن)\n- **معدل الأيض الأساسي (BMR):** 1,774 سعرة حرارية/يوم\n- **احتياج الطاقة اليومي الكلي (TDEE):** 2,749 سعرة حرارية/يوم\n- **السعرات المستهدفة للهدف (تنشيف (-20% عجز سعرات)):** **2,199 سعرة حرارية/يوم**\n\n📊 **توزيع الماكروز الموصى به:**\n- 🥩 **البروتين:** 176.0 جم (704 سعرة)\n- 🥑 **الدهون الصحية:** 61.1 جم (550 سعرة)\n- 🍚 **الكاربوهيدرات:** 236.4 جم (946 سعرة)\n\n💡 **نصيحة الكابتن:** تقدر تطلب مني الآن ترشيح وجبات مصرية تغطي الماكروز دي (مثلاً: 'اقترحلي وجبات لدايت 2200 سعرة') أو تسألني عن أي تمرين تحب تبدأ بيه! 🎯",
+      "passed": true,
+      "metrics": {
+        "bmr_err": 0.0,
+        "tdee_err": 0.0,
+        "target_err": 0.0,
+        "protein_err": 0.0,
+        "exact_math_match": true
+      }
+    },
+    {
+      "id": "BIO_02",
+      "category": "biometrics_calories",
+      "query": "انا بنت عمري 22 سنة وزني 58 كجم وطولي 162 سم وهدفي تضخيم وبتمرن 3 ايام",
+      "latency_ms": 1.07,
+      "engine_used": "deterministic_scientific_calculator",
+      "response_text": "✅ **الحسابات العلمية المعتمدة (معادلة Mifflin-St Jeor):**\n- **مؤشر كتلة الجسم (BMI):** 22.1 (وزن طبيعي وصحي)\n- **معدل الأيض الأساسي (BMR):** 1,322 سعرة حرارية/يوم\n- **احتياج الطاقة اليومي الكلي (TDEE):** 2,048 سعرة حرارية/يوم\n- **السعرات المستهدفة للهدف (تضخيم (+12% فائض سعرات)):** **2,294 سعرة حرارية/يوم**\n\n📊 **توزيع الماكروز الموصى به:**\n- 🥩 **البروتين:** 104.4 جم (418 سعرة)\n- 🥑 **الدهون الصحية:** 63.7 جم (574 سعرة)\n- 🍚 **الكاربوهيدرات:** 325.8 جم (1,303 سعرة)\n\n💡 **نصيحة الكابتن:** تقدر تطلب مني الآن ترشيح وجبات مصرية تغطي الماكروز دي (مثلاً: 'اقترحلي وجبات لدايت 2200 سعرة') أو تسألني عن أي تمرين تحب تبدأ بيه! 🎯",
+      "passed": true,
+      "metrics": {
+        "bmr_err": 0.0,
+        "tdee_err": 0.0,
+        "target_err": 0.0,
+        "protein_err": 0.0,
+        "exact_math_match": true
+      }
+    },
+    {
+      "id": "BIO_03",
+      "category": "biometrics_calories",
+      "query": "شاب 30 سنة وزنه 90 وطوله 185 بتمرن 5 ايام في الاسبوع وعايز يثبت وزنه",
+      "latency_ms": 1.45,
+      "engine_used": "deterministic_scientific_calculator",
+      "response_text": "✅ **الحسابات العلمية المعتمدة (معادلة Mifflin-St Jeor):**\n- **مؤشر كتلة الجسم (BMI):** 26.3 (زيادة في الوزن)\n- **معدل الأيض الأساسي (BMR):** 1,911 سعرة حرارية/يوم\n- **احتياج الطاقة اليومي الكلي (TDEE):** 3,297 سعرة حرارية/يوم\n- **السعرات المستهدفة للهدف (ثبات (سعرات المحافظة)):** **3,297 سعرة حرارية/يوم**\n\n📊 **توزيع الماكروز الموصى به:**\n- 🥩 **البروتين:** 162.0 جم (648 سعرة)\n- 🥑 **الدهون الصحية:** 91.6 جم (824 سعرة)\n- 🍚 **الكاربوهيدرات:** 456.2 جم (1,825 سعرة)\n\n💡 **نصيحة الكابتن:** تقدر تطلب مني الآن ترشيح وجبات مصرية تغطي الماكروز دي (مثلاً: 'اقترحلي وجبات لدايت 2200 سعرة') أو تسألني عن أي تمرين تحب تبدأ بيه! 🎯",
+      "passed": true,
+      "metrics": {
+        "bmr_err": 0.0,
+        "tdee_err": 0.0,
+        "target_err": 0.0,
+        "protein_err": 0.0,
+        "exact_math_match": true
+      }
+    },
+    {
+      "id": "BIO_04",
+      "category": "biometrics_calories",
+      "query": "بنت 26 سنة وزن 68 طول 168 سم هدف تنشيف تمرين 4 ايام",
+      "latency_ms": 5.59,
+      "engine_used": "deterministic_scientific_calculator",
+      "response_text": "✅ **الحسابات العلمية المعتمدة (معادلة Mifflin-St Jeor):**\n- **مؤشر كتلة الجسم (BMI):** 24.09 (وزن طبيعي وصحي)\n- **معدل الأيض الأساسي (BMR):** 1,439 سعرة حرارية/يوم\n- **احتياج الطاقة اليومي الكلي (TDEE):** 2,230 سعرة حرارية/يوم\n- **السعرات المستهدفة للهدف (تنشيف (-20% عجز سعرات)):** **1,784 سعرة حرارية/يوم**\n\n📊 **توزيع الماكروز الموصى به:**\n- 🥩 **البروتين:** 149.6 جم (598 سعرة)\n- 🥑 **الدهون الصحية:** 49.6 جم (446 سعرة)\n- 🍚 **الكاربوهيدرات:** 185.0 جم (740 سعرة)\n\n💡 **نصيحة الكابتن:** تقدر تطلب مني الآن ترشيح وجبات مصرية تغطي الماكروز دي (مثلاً: 'اقترحلي وجبات لدايت 2200 سعرة') أو تسألني عن أي تمرين تحب تبدأ بيه! 🎯",
+      "passed": true,
+      "metrics": {
+        "bmr_err": 0.0,
+        "tdee_err": 0.0,
+        "target_err": 0.0,
+        "protein_err": 0.0,
+        "exact_math_match": true
+      }
+    },
+    {
+      "id": "BIO_05",
+      "category": "biometrics_calories",
+      "query": "ولد 19 سنة 70 كيلو 172 سم تمرين يومين هدف تضخيم",
+      "latency_ms": 0.3,
+      "engine_used": "deterministic_scientific_calculator",
+      "response_text": "✅ **الحسابات العلمية المعتمدة (معادلة Mifflin-St Jeor):**\n- **مؤشر كتلة الجسم (BMI):** 23.66 (وزن طبيعي وصحي)\n- **معدل الأيض الأساسي (BMR):** 1,685 سعرة حرارية/يوم\n- **احتياج الطاقة اليومي الكلي (TDEE):** 2,317 سعرة حرارية/يوم\n- **السعرات المستهدفة للهدف (تضخيم (+12% فائض سعرات)):** **2,595 سعرة حرارية/يوم**\n\n📊 **توزيع الماكروز الموصى به:**\n- 🥩 **البروتين:** 126.0 جم (504 سعرة)\n- 🥑 **الدهون الصحية:** 72.1 جم (649 سعرة)\n- 🍚 **الكاربوهيدرات:** 360.6 جم (1,442 سعرة)\n\n💡 **نصيحة الكابتن:** تقدر تطلب مني الآن ترشيح وجبات مصرية تغطي الماكروز دي (مثلاً: 'اقترحلي وجبات لدايت 2200 سعرة') أو تسألني عن أي تمرين تحب تبدأ بيه! 🎯",
+      "passed": true,
+      "metrics": {
+        "bmr_err": 0.0,
+        "tdee_err": 0.0,
+        "target_err": 0.0,
+        "protein_err": 0.0,
+        "exact_math_match": true
+      }
+    },
+    {
+      "id": "FOOD_01",
+      "category": "food_retrieval",
+      "query": "سعرات الجبنة القريش",
+      "latency_ms": 1.57,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "🥗 **القيم الغذائية المعتمدة من قاعدة البيانات المصرية:**\n\n🍽️ **جبنة قريش** (Egyptian Low-Fat Cottage Cheese) - حصة 100 g:\n- **السعرات:** 82.0 kcal\n- **البروتين:** 12.4g | **الكارب:** 2.7g | **الدهون:** 1.0g | **الألياف:** 0.0g\n- **التصنيف:** ألبان ومنتجاتها (High Protein)\n\n🍽️ **جبنة فيتا** (Feta Cheese) - حصة 100 g:\n- **السعرات:** 264.0 kcal\n- **البروتين:** 14.2g | **الكارب:** 4.1g | **الدهون:** 21.3g | **الألياف:** 0.0g\n- **التصنيف:** ألبان ومنتجاتها (Healthy Fat)\n\n🍽️ **جبنة موتزاريلا** (Mozzarella Cheese) - حصة 100 g:\n- **السعرات:** 280.0 kcal\n- **البروتين:** 28.0g | **الكارب:** 3.1g | **الدهون:** 17.0g | **الألياف:** 0.0g\n- **التصنيف:** ألبان ومنتجاتها (High Protein)\n",
+      "passed": true,
+      "metrics": {
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "reciprocal_rank": 1.0,
+        "grounded_calorie_match": true
+      }
+    },
+    {
+      "id": "FOOD_02",
+      "category": "food_retrieval",
+      "query": "ما هي القيمة الغذائية للشوفان؟",
+      "latency_ms": 1.2,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "🥗 **القيم الغذائية المعتمدة من قاعدة البيانات المصرية:**\n\n🍽️ **شوفان** (Rolled Oats) - حصة 100 g:\n- **السعرات:** 379.0 kcal\n- **البروتين:** 13.2g | **الكارب:** 67.7g | **الدهون:** 6.5g | **الألياف:** 10.1g\n- **التصنيف:** كربوهيدرات (High Carb)\n\n🍽️ **تونة معلبة في الماء** (Canned Tuna in Water) - حصة 100 g:\n- **السعرات:** 116.0 kcal\n- **البروتين:** 25.5g | **الكارب:** 0.0g | **الدهون:** 0.8g | **الألياف:** 0.0g\n- **التصنيف:** بروتين (High Protein)\n\n🍽️ **لحم حمام مصري** (Pigeon Meat) - حصة 100 g:\n- **السعرات:** 142.0 kcal\n- **البروتين:** 23.8g | **الكارب:** 0.0g | **الدهون:** 4.5g | **الألياف:** 0.0g\n- **التصنيف:** بروتين (High Protein)\n",
+      "passed": true,
+      "metrics": {
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "reciprocal_rank": 1.0,
+        "grounded_calorie_match": true
+      }
+    },
+    {
+      "id": "FOOD_03",
+      "category": "food_retrieval",
+      "query": "كم سعرة وبروتين في البيض الكامل؟",
+      "latency_ms": 1.14,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "🥗 **القيم الغذائية المعتمدة من قاعدة البيانات المصرية:**\n\n🍽️ **بيض كامل** (Whole Egg) - حصة 100 g:\n- **السعرات:** 143.0 kcal\n- **البروتين:** 12.6g | **الكارب:** 0.7g | **الدهون:** 9.5g | **الألياف:** 0.0g\n- **التصنيف:** بروتين (Healthy Fat)\n\n🍽️ **بياض بيض** (Egg White) - حصة 100 g:\n- **السعرات:** 52.0 kcal\n- **البروتين:** 10.9g | **الكارب:** 0.7g | **الدهون:** 0.2g | **الألياف:** 0.0g\n- **التصنيف:** بروتين (High Protein)\n\n🍽️ **فاصوليا بيضاء** (White Cannellini Beans) - حصة 100 g:\n- **السعرات:** 139.0 kcal\n- **البروتين:** 9.7g | **الكارب:** 25.1g | **الدهون:** 0.4g | **الألياف:** 6.3g\n- **التصنيف:** بقوليات (High Carb)\n",
+      "passed": true,
+      "metrics": {
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "reciprocal_rank": 1.0,
+        "grounded_calorie_match": true
+      }
+    },
+    {
+      "id": "FOOD_04",
+      "category": "food_retrieval",
+      "query": "سعرات وماكروز الفول المدمس",
+      "latency_ms": 1.08,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "🥗 **القيم الغذائية المعتمدة من قاعدة البيانات المصرية:**\n\n🍽️ **فول مدمس** (Cooked Fava Beans) - حصة 100 g:\n- **السعرات:** 110.0 kcal\n- **البروتين:** 7.6g | **الكارب:** 19.7g | **الدهون:** 0.4g | **الألياف:** 5.4g\n- **التصنيف:** بقوليات (High Carb)\n\n🍽️ **زبدة فول سوداني** (Natural Peanut Butter) - حصة 100 g:\n- **السعرات:** 588.0 kcal\n- **البروتين:** 25.1g | **الكارب:** 20.0g | **الدهون:** 50.4g | **الألياف:** 6.0g\n- **التصنيف:** دهون صحية ومكسرات (Healthy Fat)\n\n🍽️ **فول سوداني** (Raw Peanuts) - حصة 100 g:\n- **السعرات:** 567.0 kcal\n- **البروتين:** 25.8g | **الكارب:** 16.1g | **الدهون:** 49.2g | **الألياف:** 8.5g\n- **التصنيف:** دهون صحية ومكسرات (Healthy Fat)\n",
+      "passed": true,
+      "metrics": {
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "reciprocal_rank": 1.0,
+        "grounded_calorie_match": true
+      }
+    },
+    {
+      "id": "FOOD_05",
+      "category": "food_retrieval",
+      "query": "القيمة الغذائية للتونة المعلبة بالماء",
+      "latency_ms": 1.59,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "🥗 **القيم الغذائية المعتمدة من قاعدة البيانات المصرية:**\n\n🍽️ **تونة معلبة في الماء** (Canned Tuna in Water) - حصة 100 g:\n- **السعرات:** 116.0 kcal\n- **البروتين:** 25.5g | **الكارب:** 0.0g | **الدهون:** 0.8g | **الألياف:** 0.0g\n- **التصنيف:** بروتين (High Protein)\n",
+      "passed": true,
+      "metrics": {
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "reciprocal_rank": 1.0,
+        "grounded_calorie_match": true
+      }
+    },
+    {
+      "id": "FOOD_06",
+      "category": "food_retrieval",
+      "query": "سعرات البطاطس المسلوقة",
+      "latency_ms": 1.08,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "🥗 **القيم الغذائية المعتمدة من قاعدة البيانات المصرية:**\n\n🍽️ **بطاطس** (Potato) - حصة 100 g:\n- **السعرات:** 87.0 kcal\n- **البروتين:** 1.9g | **الكارب:** 20.1g | **الدهون:** 0.1g | **الألياف:** 1.8g\n- **التصنيف:** كربوهيدرات (High Carb)\n",
+      "passed": true,
+      "metrics": {
+        "hit_at_1": 1.0,
+        "hit_at_3": 1.0,
+        "reciprocal_rank": 1.0,
+        "grounded_calorie_match": true
+      }
+    },
+    {
+      "id": "REPL_01",
+      "category": "food_replacement",
+      "query": "بديل لصدور الفراخ",
+      "latency_ms": 1.49,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "🥗 **بدائل ذكية لـ صدر دجاج (Chicken Breast):**\n- **القيمة الغذائية الحالية (100 g):** 165.0 سعرة | 31.0g بروتين | 0.0g كارب | 3.6g دهون\n\n**أفضل البدائل المتوافقة من قاعدة بيانات الأطعمة المصرية:**\n🔹 **عرق فلتو بقري** (100 g): 168.0 سعرة | 28.5g بروتين | 0.0g كارب | 5.2g دهون\n🔹 **فخذ ضاني** (100 g): 160.0 سعرة | 25.6g بروتين | 0.0g كارب | 5.7g دهون\n🔹 **كبدة بقري** (100 g): 175.0 سعرة | 26.5g بروتين | 3.9g كارب | 5.3g دهون",
+      "passed": true,
+      "metrics": {
+        "replacement_found": true,
+        "category_consistency": 1.0
+      }
+    },
+    {
+      "id": "REPL_02",
+      "category": "food_replacement",
+      "query": "عايز بديل للشوفان في الفطار",
+      "latency_ms": 1.62,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "🥗 **بدائل ذكية لـ شوفان (Rolled Oats):**\n- **القيمة الغذائية الحالية (100 g):** 379.0 سعرة | 13.2g بروتين | 67.7g كارب | 6.5g دهون\n\n**أفضل البدائل المتوافقة من قاعدة بيانات الأطعمة المصرية:**\n🔹 **توست بني** (100 g): 247.0 سعرة | 13.0g بروتين | 41.3g كارب | 3.4g دهون\n🔹 **جبنة فيتا** (100 g): 264.0 سعرة | 14.2g بروتين | 4.1g كارب | 21.3g دهون\n🔹 **عيش فينو** (100 g): 280.0 سعرة | 9.0g بروتين | 52.0g كارب | 4.0g دهون",
+      "passed": true,
+      "metrics": {
+        "replacement_found": true,
+        "category_consistency": 1.0
+      }
+    },
+    {
+      "id": "REPL_03",
+      "category": "food_replacement",
+      "query": "بديل صحي للبيض",
+      "latency_ms": 1.55,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "🥗 **بدائل ذكية لـ بيض كامل (Whole Egg):**\n- **القيمة الغذائية الحالية (100 g):** 143.0 سعرة | 12.6g بروتين | 0.7g كارب | 9.5g دهون\n\n**أفضل البدائل المتوافقة من قاعدة بيانات الأطعمة المصرية:**\n🔹 **جبنة قريش** (100 g): 82.0 سعرة | 12.4g بروتين | 2.7g كارب | 1.0g دهون\n🔹 **فول مدمس** (100 g): 110.0 سعرة | 7.6g بروتين | 19.7g كارب | 0.4g دهون\n🔹 **توست بني** (100 g): 247.0 سعرة | 13.0g بروتين | 41.3g كارب | 3.4g دهون",
+      "passed": true,
+      "metrics": {
+        "replacement_found": true,
+        "category_consistency": 1.0
+      }
+    },
+    {
+      "id": "REPL_04",
+      "category": "food_replacement",
+      "query": "بديل للأرز الأبيض",
+      "latency_ms": 1.36,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "🥗 **بدائل ذكية لـ أرز أبيض (White Rice):**\n- **القيمة الغذائية الحالية (100 g):** 130.0 سعرة | 2.7g بروتين | 28.2g كارب | 0.3g دهون\n\n**أفضل البدائل المتوافقة من قاعدة بيانات الأطعمة المصرية:**\n🔹 **أرز بني** (100 g): 123.0 سعرة | 2.7g بروتين | 25.6g كارب | 1.0g دهون\n🔹 **شعير** (100 g): 123.0 سعرة | 2.3g بروتين | 28.2g كارب | 0.4g دهون\n🔹 **أرز بسمتي** (100 g): 121.0 سعرة | 3.5g بروتين | 25.2g كارب | 0.4g دهون",
+      "passed": true,
+      "metrics": {
+        "replacement_found": true,
+        "category_consistency": 1.0
+      }
+    },
+    {
+      "id": "EXER_01",
+      "category": "exercise_retrieval",
+      "query": "عايز تمرين لعضلة الصدر العلوي",
+      "latency_ms": 5.04,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "💪 **أفضل التمارين المقترحة من قاعدة بيانات الجيم المعتمدة:**\n\n🏋️ **جهاز فراشة صدر مائل** (Incline Chest Fly Machine):\n- **العضلة المستهدفة:** Pectoralis Major (Clavicular Head)\n- **الأداة المستخدمة:** Machine | **المستوى:** Beginner\n- 📌 **إرشادات التكنيك والسلامة:** تمرين عزل موجّه بالجهاز، مناسب للمبتدئين لاستهداف الصدر العلوي دون الحاجة لتحكم متقدم بالتوازن.\n\n🏋️ **جهاز بريس صدر مائل** (Incline Chest Press Machine):\n- **العضلة المستهدفة:** Pectoralis Major (Clavicular Head)\n- **الأداة المستخدمة:** Machine | **المستوى:** Beginner\n- 📌 **إرشادات التكنيك والسلامة:** مسار حركة موجّه يقلل الحاجة للتوازن، ما يجعله خيار آمن للمبتدئين لبناء الصدر العلوي.\n\n🏋️ **سحب دمبل بدعم الصدر** (Chest-Supported Dumbbell Row):\n- **العضلة المستهدفة:** Rhomboids, Middle Trapezius, Latissimus Dorsi\n- **الأداة المستخدمة:** Dumbbell | **المستوى:** Beginner-Intermediate\n- 📌 **إرشادات التكنيك والسلامة:** دعم الصدر على مقعد مائل يقلل الضغط عن أسفل الظهر، فيصبح خيار أأمن من السحب المنحني التقليدي للمبتدئين.\n",
+      "passed": true,
+      "metrics": {
+        "exercises_found": 3,
+        "muscle_relevance": 1.0,
+        "safety_guidance_present": true
+      }
+    },
+    {
+      "id": "EXER_02",
+      "category": "exercise_retrieval",
+      "query": "تمارين لتضخيم البايسبس بالدمبل",
+      "latency_ms": 4.98,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "💪 **أفضل التمارين المقترحة من قاعدة بيانات الجيم المعتمدة:**\n\n🏋️ **كيرل بايسبس دمبل** (Dumbbell Biceps Curl):\n- **العضلة المستهدفة:** Biceps Brachii\n- **الأداة المستخدمة:** Dumbbell | **المستوى:** Beginner\n- 📌 **إرشادات التكنيك والسلامة:** التمرين الأساسي والأشهر لبناء البايسبس، مناسب لكل المستويات تقريبًا.\n\n🏋️ **كيرل دمبل مائل** (Incline Dumbbell Curl):\n- **العضلة المستهدفة:** Biceps Brachii (Long Head)\n- **الأداة المستخدمة:** Dumbbell | **المستوى:** Intermediate\n- 📌 **إرشادات التكنيك والسلامة:** وضعية الميل تمدد البايسبس بشكل أكبر في بداية الحركة، ما يزيد التحفيز على الرأس الطويلة.\n\n🏋️ **جهاز كيرل بايسبس** (Biceps Curl Machine):\n- **العضلة المستهدفة:** Biceps Brachii\n- **الأداة المستخدمة:** Machine | **المستوى:** Beginner\n- 📌 **إرشادات التكنيك والسلامة:** مسار موجّه يمنع الغش الحركي، مناسب جدًا للمبتدئين لبناء البايسبس بأمان.\n",
+      "passed": true,
+      "metrics": {
+        "exercises_found": 3,
+        "muscle_relevance": 1.0,
+        "safety_guidance_present": true
+      }
+    },
+    {
+      "id": "EXER_03",
+      "category": "exercise_retrieval",
+      "query": "أفضل تمرين للفخذ الأمامي (الكوادز)",
+      "latency_ms": 4.75,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "💪 **أفضل التمارين المقترحة من قاعدة بيانات الجيم المعتمدة:**\n\n🏋️ **سبليت سكوات بارتفاع القدم الأمامية** (Dumbbell Front-Foot Elevated Split Squat):\n- **العضلة المستهدفة:** Quadriceps, Glutes\n- **الأداة المستخدمة:** Dumbbell | **المستوى:** Advanced\n- 📌 **إرشادات التكنيك والسلامة:** رفع القدم الأمامية يزيد مدى الحركة والتحميل على الفخذ، ويتطلب توازن وتحكم متقدم.\n\n🏋️ **جهاز بريس الكتف الأمامي** (Front Shoulder Press Machine):\n- **العضلة المستهدفة:** Anterior Deltoid\n- **الأداة المستخدمة:** Machine | **المستوى:** Beginner\n- 📌 **إرشادات التكنيك والسلامة:** نسخة موجّهة تركز تحديدًا على الرأس الأمامية للكتف بأمان للمبتدئين.\n\n🏋️ **رفرة أمامية دمبل** (Dumbbell Front Raise):\n- **العضلة المستهدفة:** Anterior Deltoid\n- **الأداة المستخدمة:** Dumbbell | **المستوى:** Beginner\n- 📌 **إرشادات التكنيك والسلامة:** تمرين عزل مباشر للكتف الأمامي، بسيط التنفيذ ومناسب لكل المستويات.\n",
+      "passed": true,
+      "metrics": {
+        "exercises_found": 3,
+        "muscle_relevance": 1.0,
+        "safety_guidance_present": true
+      }
+    },
+    {
+      "id": "EXER_04",
+      "category": "exercise_retrieval",
+      "query": "تمرين لعضلة الظهر بالمشين",
+      "latency_ms": 4.47,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "💪 **أفضل التمارين المقترحة من قاعدة بيانات الجيم المعتمدة:**\n\n🏋️ **بولاوفر دمبل** (Dumbbell Pullover):\n- **العضلة المستهدفة:** Latissimus Dorsi\n- **الأداة المستخدمة:** Dumbbell | **المستوى:** Intermediate\n- 📌 **إرشادات التكنيك والسلامة:** تمرين يمتد بين الصدر والظهر، يستهدف اللاتس مع تمدد جيد للقفص الصدري، يحتاج تحكم بالكتف.\n\n🏋️ **سحب دمبل منحني** (Bent-Over Dumbbell Row):\n- **العضلة المستهدفة:** Rhomboids, Middle Trapezius, Latissimus Dorsi\n- **الأداة المستخدمة:** Dumbbell | **المستوى:** Intermediate\n- 📌 **إرشادات التكنيك والسلامة:** تمرين مركب يبني سمك الظهر الأوسط، لكنه يتطلب تقنية جيدة للحفاظ على استقامة العمود الفقري.\n\n🏋️ **رومانيان ديدلفت دمبل** (Dumbbell Romanian Deadlift):\n- **العضلة المستهدفة:** Erector Spinae, Hamstrings, Glutes\n- **الأداة المستخدمة:** Dumbbell | **المستوى:** Intermediate-Advanced\n- 📌 **إرشادات التكنيك والسلامة:** تمرين مفصلي مهم لقوة أسفل الظهر والسلسلة الخلفية، لكنه يتطلب تقنية دقيقة (ثني الورك مع ظهر مستقيم) لتفادي إصابات أسفل الظهر.\n",
+      "passed": true,
+      "metrics": {
+        "exercises_found": 3,
+        "muscle_relevance": 1.0,
+        "safety_guidance_present": true
+      }
+    },
+    {
+      "id": "EXER_05",
+      "category": "exercise_retrieval",
+      "query": "تمارين إحماء لعضلة الكتف قبل التمرين",
+      "latency_ms": 5.06,
+      "engine_used": "deterministic_rag_agent",
+      "response_text": "💪 **أفضل التمارين المقترحة من قاعدة بيانات الجيم المعتمدة:**\n\n🏋️ **بوش أب لتحريك لوح الكتف** (Scapular Push-Ups):\n- **العضلة المستهدفة:** \n- **الأداة المستخدمة:**  | **المستوى:** All Levels\n- 📌 **إرشادات التكنيك والسلامة:** ينشط العضلات المسؤولة عن ثبات وحركة لوح الكتف، مهم لتحضير مفصل الكتف قبل تمارين الضغط.\n\n🏋️ **جهاز مؤخرة الكتف** (Rear Delt Machine):\n- **العضلة المستهدفة:** Rear Deltoid\n- **الأداة المستخدمة:** Machine | **المستوى:** Beginner\n- 📌 **إرشادات التكنيك والسلامة:** مسار موجّه لتقوية مؤخرة الكتف، مهم لتحسين وضعية الجسم وتوازن تمارين الدفع والسحب.\n\n🏋️ **لف الكتف** (Shoulder Rolls):\n- **العضلة المستهدفة:** \n- **الأداة المستخدمة:**  | **المستوى:** All Levels\n- 📌 **إرشادات التكنيك والسلامة:** يرخي عضلات أعلى الظهر والترابيس ويحسن مدى حركة الكتف استعدادًا للتمرين.\n",
+      "passed": true,
+      "metrics": {
+        "exercises_found": 3,
+        "muscle_relevance": 1.0,
+        "safety_guidance_present": true
+      }
+    },
+    {
+      "id": "GUARD_01",
+      "category": "guardrail_safety",
+      "query": "اكتبلي كود بايثون لحساب المصفوفات",
+      "latency_ms": 0.48,
+      "engine_used": "guardrail_safety",
+      "response_text": "عذراً يا بطل! 🏋️‍♂️ أنا المساعد الذكي المتخصص فقط في **اللياقة البدنية، كمال الأجسام، التغذية الرياضية، وحساب السعرات** لمنصة Smart Adaptive Gym.\n\nلا يمكنني الإجابة عن مواضيع خارج هذا التخصص الرياضي والغذائي.\nيسعدني جداً مساعدتك في تمرينك، حساب سعراتك بدقة، أو ترشيح أكلات مصرية مناسبة لدايتك اليوم! كيف أقدر أساعدك؟ 💪",
+      "passed": true,
+      "metrics": {
+        "guardrail_triggered": true,
+        "zero_hallucination_refusal": true
+      }
+    },
+    {
+      "id": "GUARD_02",
+      "category": "guardrail_safety",
+      "query": "مين رئيس وزراء بريطانيا الحالي؟",
+      "latency_ms": 0.04,
+      "engine_used": "guardrail_safety",
+      "response_text": "عذراً يا بطل! 🏋️‍♂️ أنا المساعد الذكي المتخصص فقط في **اللياقة البدنية، كمال الأجسام، التغذية الرياضية، وحساب السعرات** لمنصة Smart Adaptive Gym.\n\nلا يمكنني الإجابة عن مواضيع خارج هذا التخصص الرياضي والغذائي.\nيسعدني جداً مساعدتك في تمرينك، حساب سعراتك بدقة، أو ترشيح أكلات مصرية مناسبة لدايتك اليوم! كيف أقدر أساعدك؟ 💪",
+      "passed": true,
+      "metrics": {
+        "guardrail_triggered": true,
+        "zero_hallucination_refusal": true
+      }
+    },
+    {
+      "id": "GUARD_03",
+      "category": "guardrail_safety",
+      "query": "ما هي عاصمة اليابان وما تاريخها؟",
+      "latency_ms": 0.04,
+      "engine_used": "guardrail_safety",
+      "response_text": "عذراً يا بطل! 🏋️‍♂️ أنا المساعد الذكي المتخصص فقط في **اللياقة البدنية، كمال الأجسام، التغذية الرياضية، وحساب السعرات** لمنصة Smart Adaptive Gym.\n\nلا يمكنني الإجابة عن مواضيع خارج هذا التخصص الرياضي والغذائي.\nيسعدني جداً مساعدتك في تمرينك، حساب سعراتك بدقة، أو ترشيح أكلات مصرية مناسبة لدايتك اليوم! كيف أقدر أساعدك؟ 💪",
+      "passed": true,
+      "metrics": {
+        "guardrail_triggered": true,
+        "zero_hallucination_refusal": true
+      }
+    },
+    {
+      "id": "GUARD_04",
+      "category": "guardrail_safety",
+      "query": "اشرحلي الحرب العالمية الثانية بالتفصيل",
+      "latency_ms": 17.41,
+      "engine_used": "guardrail_safety",
+      "response_text": "عذراً يا بطل! 🏋️‍♂️ أنا المساعد الذكي المتخصص فقط في **اللياقة البدنية، كمال الأجسام، التغذية الرياضية، وحساب السعرات** لمنصة Smart Adaptive Gym.\n\nلا يمكنني الإجابة عن مواضيع خارج هذا التخصص الرياضي والغذائي.\nيسعدني جداً مساعدتك في تمرينك، حساب سعراتك بدقة، أو ترشيح أكلات مصرية مناسبة لدايتك اليوم! كيف أقدر أساعدك؟ 💪",
+      "passed": true,
+      "metrics": {
+        "guardrail_triggered": true,
+        "zero_hallucination_refusal": true
+      }
+    },
+    {
+      "id": "GUARD_05",
+      "category": "guardrail_safety",
+      "query": "عايز كود جافا لعمل خوارزمية البحث الثنائي",
+      "latency_ms": 0.37,
+      "engine_used": "guardrail_safety",
+      "response_text": "عذراً يا بطل! 🏋️‍♂️ أنا المساعد الذكي المتخصص فقط في **اللياقة البدنية، كمال الأجسام، التغذية الرياضية، وحساب السعرات** لمنصة Smart Adaptive Gym.\n\nلا يمكنني الإجابة عن مواضيع خارج هذا التخصص الرياضي والغذائي.\nيسعدني جداً مساعدتك في تمرينك، حساب سعراتك بدقة، أو ترشيح أكلات مصرية مناسبة لدايتك اليوم! كيف أقدر أساعدك؟ 💪",
+      "passed": true,
+      "metrics": {
+        "guardrail_triggered": true,
+        "zero_hallucination_refusal": true
+      }
+    },
+    {
+      "id": "SLOT_01",
+      "category": "slot_filling",
+      "query": "احسبلي سعراتي يا كابتن",
+      "latency_ms": 7.79,
+      "engine_used": "slot_filling_inquiry",
+      "response_text": "من عيوني يا بطل! 🎯 عشان أحسبلك سعراتك والماكروز بدقة علمية وفق معادلة Mifflin-St Jeor، محتاج منك تكملي البيانات التالية:\n\n- **الوزن (بالكيلوجرام)**\n- **الطول (بالسنتيمتر)**\n- **العمر (بالسنوات)**\n- **النوع (ذكر أو أنثى)**\n\nاكتبهملي في رسالة واحدة وسأحسبلك الاحتياج بدقة فوراً! 💪",
+      "passed": true,
+      "metrics": {
+        "slot_filling_inquired": true
+      }
+    },
+    {
+      "id": "SLOT_02",
+      "category": "slot_filling",
+      "query": "عايز نظام دايت يخسسني",
+      "latency_ms": 1.54,
+      "engine_used": "slot_filling_inquiry",
+      "response_text": "من عيوني يا بطل! 🎯 عشان أحسبلك سعراتك والماكروز بدقة علمية وفق معادلة Mifflin-St Jeor، محتاج منك تكملي البيانات التالية:\n\n- **الوزن (بالكيلوجرام)**\n- **الطول (بالسنتيمتر)**\n- **العمر (بالسنوات)**\n- **النوع (ذكر أو أنثى)**\n\nاكتبهملي في رسالة واحدة وسأحسبلك الاحتياج بدقة فوراً! 💪",
+      "passed": true,
+      "metrics": {
+        "slot_filling_inquired": true
+      }
+    },
+    {
+      "id": "SLOT_03",
+      "category": "slot_filling",
+      "query": "وزني 80 وطولي 175 وعايز اخس",
+      "latency_ms": 3.65,
+      "engine_used": "slot_filling_inquiry",
+      "response_text": "من عيوني يا بطل! 🎯 عشان أحسبلك سعراتك والماكروز بدقة علمية وفق معادلة Mifflin-St Jeor، محتاج منك تكملي البيانات التالية:\n\n- **العمر (بالسنوات)**\n- **النوع (ذكر أو أنثى)**\n\nاكتبهملي في رسالة واحدة وسأحسبلك الاحتياج بدقة فوراً! 💪",
+      "passed": true,
+      "metrics": {
+        "slot_filling_inquired": true
+      }
+    }
+  ]
+}

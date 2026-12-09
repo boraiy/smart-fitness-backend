@@ -1,0 +1,101 @@
+﻿#,canonical_id,الاسم (Arabic),Food (English),Category,الفئة,Food group,Serving,Calories (kcal),Protein (g),Carbs (g),Total fat (g),Healthy fat (g) (mono+poly),Fiber (g),Protein % of kcal,Carbs % of kcal,Diet tag,Sodium (mg),Potassium (mg),Is Egyptian Staple
+1,protein_egg_whole,بيض كامل,Whole Egg,Breakfast,بروتين,PROTEIN,100 g,143.0,12.6,0.7,9.5,4.8,0.0,0.352,0.02,Healthy Fat,142.0,138.0,Yes
+2,protein_egg_white,بياض بيض,Egg White,Breakfast,بروتين,PROTEIN,100 g,52.0,10.9,0.7,0.2,0.1,0.0,0.838,0.054,High Protein,166.0,163.0,Yes
+3,dairy_gebna_arish,جبنة قريش,Egyptian Low-Fat Cottage Cheese,Breakfast,ألبان ومنتجاتها,DAIRY,100 g,82.0,12.4,2.7,1.0,0.8,0.0,0.605,0.132,High Protein,330.0,125.0,Yes
+4,legume_ful_medames,فول مدمس,Cooked Fava Beans,Breakfast,بقوليات,LEGUME,100 g,110.0,7.6,19.7,0.4,0.2,5.4,0.276,0.716,High Carb,15.0,330.0,Yes
+5,carb_rolled_oats,شوفان,Rolled Oats,Breakfast,كربوهيدرات,CARBOHYDRATE,100 g,379.0,13.2,67.7,6.5,3.2,10.1,0.139,0.715,High Carb,6.0,362.0,No
+6,dairy_greek_yogurt_0,زبادي يوناني خالي الدسم,Fat-Free Plain Greek Yogurt,Breakfast,ألبان ومنتجاتها,DAIRY,100 g,59.0,10.2,3.6,0.4,0.3,0.0,0.692,0.244,High Protein,36.0,141.0,No
+7,dairy_plain_yogurt,زبادي بلدي,Plain Yogurt,Breakfast,ألبان ومنتجاتها,DAIRY,100 g,61.0,3.5,4.7,3.3,2.8,0.0,0.23,0.308,Healthy Fat,46.0,155.0,Yes
+8,carb_baladi_bread,عيش بلدي,Egyptian Baladi Bread,Breakfast,كربوهيدرات,CARBOHYDRATE,100 g,230.0,9.0,47.0,1.2,0.6,6.8,0.157,0.817,High Carb,450.0,210.0,Yes
+9,carb_whole_wheat_toast,توست بني,Whole Wheat Toast,Breakfast,كربوهيدرات,CARBOHYDRATE,100 g,247.0,13.0,41.3,3.4,1.7,6.0,0.211,0.669,High Carb,450.0,250.0,No
+10,fat_peanut_butter,زبدة فول سوداني,Natural Peanut Butter,Breakfast,دهون صحية ومكسرات,HEALTHY_FAT,100 g,588.0,25.1,20.0,50.4,42.8,6.0,0.171,0.136,Healthy Fat,17.0,649.0,Yes
+11,fat_tahini,طحينة سمسم,Sesame Tahini,Breakfast,دهون صحية ومكسرات,HEALTHY_FAT,100 g,595.0,17.0,21.2,53.7,45.6,9.3,0.114,0.143,Healthy Fat,115.0,414.0,Yes
+12,carb_dates,بلح / تمر,Medjool Dates,Breakfast,كربوهيدرات,CARBOHYDRATE,100 g,277.0,1.8,75.0,0.2,0.1,6.7,0.026,1.083,High Carb,1.0,696.0,Yes
+13,dairy_whole_milk,حليب كامل الدسم,Whole Milk,Breakfast,ألبان ومنتجاتها,DAIRY,100 g,61.0,3.2,4.8,3.3,2.8,0.0,0.21,0.315,Healthy Fat,43.0,132.0,No
+14,dairy_skim_milk,حليب خالي الدسم,Skim Milk,Breakfast,ألبان ومنتجاتها,DAIRY,100 g,34.0,3.4,5.0,0.1,0.1,0.0,0.4,0.588,High Carb,42.0,156.0,No
+15,dairy_feta,جبنة فيتا,Feta Cheese,Breakfast,ألبان ومنتجاتها,DAIRY,100 g,264.0,14.2,4.1,21.3,18.1,0.0,0.215,0.062,Healthy Fat,1116.0,62.0,Yes
+16,carb_fino_bread,عيش فينو,Fino Bread,Breakfast,كربوهيدرات,CARBOHYDRATE,100 g,280.0,9.0,52.0,4.0,2.0,2.2,0.129,0.743,High Carb,510.0,130.0,Yes
+17,carb_pita_bread,عيش شامي,Pita Bread,Breakfast,كربوهيدرات,CARBOHYDRATE,100 g,275.0,9.1,55.7,1.2,0.6,2.2,0.132,0.81,High Carb,536.0,120.0,Yes
+18,protein_turkey_breast,صدر ديك رومي,Turkey Breast,Breakfast,بروتين,PROTEIN,100 g,135.0,30.1,0.0,0.7,0.3,0.0,0.892,0.0,High Protein,60.0,290.0,No
+19,fat_avocado,أفوكادو,Fresh Avocado,Breakfast,دهون صحية ومكسرات,HEALTHY_FAT,100 g,160.0,2.0,8.5,14.7,12.5,6.7,0.05,0.212,Healthy Fat,7.0,485.0,No
+20,carb_sweet_potato,بطاطا حلوة,Sweet Potato,Breakfast,كربوهيدرات,CARBOHYDRATE,100 g,90.0,2.0,20.7,0.1,0.1,3.3,0.089,0.92,High Carb,36.0,475.0,Yes
+21,protein_chicken_breast,صدر دجاج,Chicken Breast,Main Meal,بروتين,PROTEIN,100 g,165.0,31.0,0.0,3.6,1.8,0.0,0.752,0.0,High Protein,74.0,256.0,Yes
+22,protein_chicken_thigh,وراك دجاج,Chicken Thigh,Main Meal,بروتين,PROTEIN,100 g,179.0,24.0,0.0,8.4,4.2,0.0,0.536,0.0,High Protein,85.0,230.0,Yes
+23,protein_ground_beef_lean,لحم بقري مفروم صافي,Lean Ground Beef 95/5,Main Meal,بروتين,PROTEIN,100 g,137.0,21.4,0.0,5.0,2.5,0.0,0.625,0.0,High Protein,66.0,310.0,Yes
+24,protein_beef_sirloin,ستيك سيرلوين بقري,Beef Sirloin Steak,Main Meal,بروتين,PROTEIN,100 g,182.0,27.1,0.0,7.4,3.7,0.0,0.596,0.0,High Protein,58.0,320.0,No
+25,protein_beef_liver,كبدة بقري,Beef Liver,Main Meal,بروتين,PROTEIN,100 g,175.0,26.5,3.9,5.3,2.6,0.0,0.606,0.089,High Protein,70.0,380.0,Yes
+26,protein_beef_tenderloin,عرق فلتو بقري,Beef Tenderloin,Main Meal,بروتين,PROTEIN,100 g,168.0,28.5,0.0,5.2,2.6,0.0,0.679,0.0,High Protein,54.0,340.0,No
+27,protein_tilapia,سمك بلطي فيليه,Tilapia Fillet,Main Meal,بروتين,PROTEIN,100 g,96.0,20.1,0.0,1.7,0.8,0.0,0.838,0.0,High Protein,52.0,302.0,Yes
+28,protein_salmon,سمك سلمون أطلسي,Atlantic Salmon,Main Meal,بروتين,PROTEIN,100 g,142.0,19.8,0.0,6.3,3.1,0.0,0.558,0.0,High Protein,44.0,490.0,No
+29,protein_tuna,تونة معلبة في الماء,Canned Tuna in Water,Main Meal,بروتين,PROTEIN,100 g,116.0,25.5,0.0,0.8,0.4,0.0,0.879,0.0,High Protein,338.0,237.0,No
+30,protein_shrimp,جمبري,Shrimp,Main Meal,بروتين,PROTEIN,100 g,85.0,20.1,0.2,0.5,0.2,0.0,0.946,0.009,High Protein,119.0,220.0,No
+31,protein_sea_bass,سمك قاروص فيليه,Sea Bass Fillet,Main Meal,بروتين,PROTEIN,100 g,97.0,18.4,0.0,2.0,1.0,0.0,0.759,0.0,High Protein,68.0,256.0,Yes
+32,protein_sea_bream,سمك دنيس فيليه,Sea Bream Fillet,Main Meal,بروتين,PROTEIN,100 g,105.0,19.8,0.0,2.4,1.2,0.0,0.754,0.0,High Protein,65.0,310.0,Yes
+33,protein_grey_mullet,سمك بوري,Grey Mullet,Main Meal,بروتين,PROTEIN,100 g,117.0,19.4,0.0,3.8,1.9,0.0,0.663,0.0,High Protein,60.0,357.0,Yes
+34,protein_duck_meat,لحم بط,Duck Meat,Main Meal,بروتين,PROTEIN,100 g,140.0,28.0,0.0,2.5,1.2,0.0,0.8,0.0,High Protein,65.0,270.0,Yes
+35,legume_red_lentils,عدس أصفر,Red Lentils,Main Meal,بقوليات,LEGUME,100 g,116.0,9.0,20.1,0.4,0.2,7.9,0.31,0.693,High Carb,7.0,369.0,Yes
+36,legume_chickpeas,حمص الشام,Chickpeas,Main Meal,بقوليات,LEGUME,100 g,164.0,8.9,27.4,2.6,1.3,7.6,0.217,0.668,High Carb,7.0,291.0,Yes
+37,legume_white_beans,فاصوليا بيضاء,White Cannellini Beans,Main Meal,بقوليات,LEGUME,100 g,139.0,9.7,25.1,0.4,0.2,6.3,0.279,0.722,High Carb,6.0,390.0,Yes
+38,protein_rabbit_meat,لحم أرانب,Rabbit Meat,Main Meal,بروتين,PROTEIN,100 g,136.0,29.1,0.0,1.8,0.9,0.0,0.856,0.0,High Protein,47.0,370.0,Yes
+39,protein_pigeon_meat,لحم حمام مصري,Pigeon Meat,Main Meal,بروتين,PROTEIN,100 g,142.0,23.8,0.0,4.5,2.2,0.0,0.67,0.0,High Protein,51.0,240.0,Yes
+40,carb_white_rice,أرز أبيض,White Rice,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,130.0,2.7,28.2,0.3,0.1,0.4,0.083,0.868,High Carb,1.0,35.0,Yes
+41,carb_brown_rice,أرز بني,Brown Rice,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,123.0,2.7,25.6,1.0,0.5,1.6,0.088,0.833,High Carb,2.0,86.0,Yes
+42,carb_basmati_rice,أرز بسمتي,Basmati Rice,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,121.0,3.5,25.2,0.4,0.2,1.0,0.116,0.833,High Carb,1.0,55.0,Yes
+43,carb_pasta,مكرونة,Durum Wheat Pasta,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,131.0,5.0,25.0,1.1,0.6,1.8,0.153,0.763,High Carb,1.0,44.0,No
+44,carb_whole_wheat_pasta,مكرونة بني,Whole Wheat Pasta,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,124.0,5.3,26.5,0.5,0.2,3.9,0.171,0.855,High Carb,3.0,90.0,No
+45,carb_potato,بطاطس,Potato,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,87.0,1.9,20.1,0.1,0.1,1.8,0.087,0.924,High Carb,6.0,379.0,Yes
+46,carb_freekeh,فريكة,Green Wheat Freekeh,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,150.0,5.5,28.0,1.5,0.8,5.0,0.147,0.747,High Carb,6.0,210.0,Yes
+47,carb_bulgur,برغل,Bulgur Wheat,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,83.0,3.1,18.6,0.2,0.1,4.5,0.149,0.896,High Carb,6.0,68.0,Yes
+48,carb_barley,شعير,Barley,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,123.0,2.3,28.2,0.4,0.2,3.8,0.075,0.917,High Carb,3.0,93.0,Yes
+49,carb_quinoa,كينوا,Quinoa,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,120.0,4.4,21.3,1.9,0.9,2.8,0.147,0.71,High Carb,7.0,172.0,No
+50,carb_couscous,كسكسي,Couscous,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,112.0,3.8,23.2,0.2,0.1,1.4,0.136,0.829,High Carb,5.0,58.0,No
+51,carb_taro,قلقاس,Taro Root,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,142.0,0.5,34.6,0.1,0.1,5.1,0.014,0.975,High Carb,15.0,484.0,Yes
+52,carb_sweet_corn,ذرة حلوة,Sweet Corn,Main Meal,كربوهيدرات,CARBOHYDRATE,100 g,96.0,3.4,21.0,1.5,0.8,2.4,0.142,0.875,High Carb,15.0,270.0,Yes
+53,protein_beef_ribeye,ستيك ريب أي بقري,Beef Ribeye Steak,Main Meal,بروتين,PROTEIN,100 g,220.0,24.5,0.0,13.5,6.8,0.0,0.445,0.0,High Protein,60.0,310.0,No
+54,protein_lamb_leg,فخذ ضاني,Lamb Leg,Main Meal,بروتين,PROTEIN,100 g,160.0,25.6,0.0,5.7,2.9,0.0,0.64,0.0,High Protein,65.0,310.0,Yes
+55,protein_lamb_chop,ريش ضاني,Lamb Chop,Main Meal,بروتين,PROTEIN,100 g,235.0,22.1,0.0,15.4,7.7,0.0,0.376,0.0,Healthy Fat,72.0,280.0,Yes
+56,protein_goat_meat,لحم ماعز,Goat Meat,Main Meal,بروتين,PROTEIN,100 g,109.0,20.6,0.0,2.3,1.1,0.0,0.756,0.0,High Protein,86.0,385.0,Yes
+57,protein_camel_meat,لحم جملي,Camel Meat,Main Meal,بروتين,PROTEIN,100 g,115.0,22.0,0.0,2.4,1.2,0.0,0.765,0.0,High Protein,68.0,340.0,Yes
+58,protein_squid,كالماري,Squid,Main Meal,بروتين,PROTEIN,100 g,92.0,15.6,3.1,1.4,0.7,0.0,0.678,0.135,High Protein,44.0,246.0,No
+59,veg_broccoli,بروكلي,Broccoli,Main Meal,خضروات,VEGETABLE,100 g,35.0,2.4,7.2,0.4,0.2,3.3,0.274,0.823,High Carb,40.0,316.0,Yes
+60,veg_spinach,سبانخ,Spinach,Main Meal,خضروات,VEGETABLE,100 g,23.0,2.9,3.6,0.4,0.2,2.2,0.504,0.626,High Protein,79.0,558.0,Yes
+61,veg_molokhia,ملوخية,Molokhia Leaves,Main Meal,خضروات,VEGETABLE,100 g,38.0,3.2,5.1,0.6,0.3,2.8,0.337,0.537,High Carb,120.0,380.0,Yes
+62,veg_cauliflower,قرنبيط,Cauliflower,Main Meal,خضروات,VEGETABLE,100 g,23.0,1.8,4.1,0.5,0.2,2.0,0.313,0.713,High Carb,30.0,299.0,Yes
+63,veg_zucchini,كوسة,Zucchini,Main Meal,خضروات,VEGETABLE,100 g,17.0,1.2,3.1,0.3,0.1,1.0,0.282,0.729,High Carb,8.0,261.0,Yes
+64,veg_green_beans,فاصوليا خضراء,Green Beans,Main Meal,خضروات,VEGETABLE,100 g,35.0,1.8,7.9,0.1,0.1,3.2,0.206,0.903,High Carb,6.0,211.0,Yes
+65,veg_okra,بامية,Okra,Main Meal,خضروات,VEGETABLE,100 g,33.0,1.9,7.5,0.2,0.1,3.2,0.23,0.909,High Carb,6.0,299.0,Yes
+66,veg_eggplant,باذنجان,Eggplant,Main Meal,خضروات,VEGETABLE,100 g,35.0,0.8,8.7,0.2,0.1,3.0,0.091,0.994,High Carb,2.0,229.0,Yes
+67,veg_bell_pepper,فلفل ألوان / رومي,Bell Pepper,Main Meal,خضروات,VEGETABLE,100 g,31.0,1.0,6.0,0.3,0.1,2.1,0.129,0.774,High Carb,4.0,211.0,Yes
+68,fruit_green_apple,تفاح أخضر,Green Apple,Snack,فواكه,FRUIT,100 g,52.0,0.3,13.8,0.2,0.1,2.8,0.023,1.062,High Carb,1.0,107.0,No
+69,fruit_banana,موز,Banana,Snack,فواكه,FRUIT,100 g,89.0,1.1,22.8,0.3,0.1,2.6,0.049,1.025,High Carb,1.0,358.0,No
+70,fruit_orange,برتقال,Orange,Snack,فواكه,FRUIT,100 g,47.0,0.9,11.8,0.1,0.1,2.4,0.077,1.004,High Carb,0.0,181.0,Yes
+71,fruit_strawberry,فراولة,Strawberry,Snack,فواكه,FRUIT,100 g,32.0,0.7,7.7,0.3,0.1,2.0,0.087,0.963,High Carb,1.0,153.0,No
+72,fruit_guava,جوافة,Guava,Snack,فواكه,FRUIT,100 g,68.0,2.6,14.3,1.0,0.5,5.4,0.153,0.841,High Carb,2.0,417.0,Yes
+73,fruit_mango,مانجو,Mango,Snack,فواكه,FRUIT,100 g,60.0,0.8,15.0,0.4,0.2,1.6,0.053,1.0,High Carb,1.0,168.0,Yes
+74,fruit_pomegranate,رمان,Pomegranate,Snack,فواكه,FRUIT,100 g,83.0,1.7,18.7,1.2,0.6,4.0,0.082,0.901,High Carb,3.0,236.0,Yes
+75,fruit_watermelon,بطيخ,Watermelon,Snack,فواكه,FRUIT,100 g,30.0,0.6,7.6,0.2,0.1,0.4,0.08,1.013,High Carb,1.0,112.0,Yes
+76,fruit_cantaloupe,كانتلوب,Cantaloupe,Snack,فواكه,FRUIT,100 g,34.0,0.8,8.2,0.2,0.1,0.9,0.094,0.965,High Carb,16.0,267.0,Yes
+77,fruit_grape,عنب,Grapes,Snack,فواكه,FRUIT,100 g,69.0,0.7,18.1,0.2,0.1,0.9,0.041,1.049,High Carb,2.0,191.0,Yes
+78,dairy_laban_rayeb,لبن رايب,Fermented Milk,Snack,ألبان ومنتجاتها,DAIRY,100 g,48.0,3.8,4.7,1.5,1.3,0.0,0.317,0.392,Balanced,50.0,150.0,Yes
+79,dairy_labneh,لبنة,Strained Yogurt,Snack,ألبان ومنتجاتها,DAIRY,100 g,155.0,5.7,4.1,13.0,11.0,0.0,0.147,0.106,Healthy Fat,210.0,160.0,No
+80,dairy_mozzarella,جبنة موتزاريلا,Mozzarella Cheese,Main Meal,ألبان ومنتجاتها,DAIRY,100 g,280.0,28.0,3.1,17.0,14.4,0.0,0.4,0.044,High Protein,627.0,95.0,Yes
+81,dairy_rumi_cheese,جبنة رومي,Aged Rumi Cheese,Main Meal,ألبان ومنتجاتها,DAIRY,100 g,404.0,28.0,1.3,33.0,28.1,0.0,0.277,0.013,Healthy Fat,1250.0,110.0,Yes
+82,fat_olive_oil,زيت زيتون بكر ممتاز,Extra Virgin Olive Oil,Main Meal,دهون صحية ومكسرات,HEALTHY_FAT,100 g,884.0,0.0,0.0,100.0,85.0,0.0,0.0,0.0,Healthy Fat,2.0,1.0,Yes
+83,fat_raw_almonds,لوز,Raw Almonds,Snack,دهون صحية ومكسرات,HEALTHY_FAT,100 g,579.0,21.2,21.6,49.9,42.4,12.5,0.146,0.149,Healthy Fat,1.0,733.0,Yes
+84,fat_raw_walnuts,عين جمل,Raw Walnuts,Snack,دهون صحية ومكسرات,HEALTHY_FAT,100 g,654.0,15.2,13.7,65.2,55.4,6.7,0.093,0.084,Healthy Fat,2.0,441.0,Yes
+85,fat_raw_peanuts,فول سوداني,Raw Peanuts,Snack,دهون صحية ومكسرات,HEALTHY_FAT,100 g,567.0,25.8,16.1,49.2,41.8,8.5,0.182,0.114,Healthy Fat,18.0,705.0,Yes
+86,fat_chia_seeds,بذور الشيا,Chia Seeds,Snack,دهون صحية ومكسرات,HEALTHY_FAT,100 g,486.0,16.5,42.1,30.7,26.1,34.4,0.136,0.347,Healthy Fat,16.0,407.0,No
+87,fat_flaxseeds,بذور الكتان,Ground Flaxseeds,Snack,دهون صحية ومكسرات,HEALTHY_FAT,100 g,534.0,18.3,28.9,42.2,35.9,27.3,0.137,0.216,Healthy Fat,30.0,813.0,No
+88,veg_cucumber,خيار,Cucumber,Main Meal,خضروات,VEGETABLE,100 g,15.0,0.7,3.6,0.1,0.1,0.5,0.187,0.96,High Carb,2.0,147.0,Yes
+89,veg_tomato,طماطم,Tomato,Main Meal,خضروات,VEGETABLE,100 g,18.0,0.9,3.9,0.2,0.1,1.2,0.2,0.867,High Carb,5.0,237.0,Yes
+90,veg_carrot,جزر,Carrot,Main Meal,خضروات,VEGETABLE,100 g,35.0,0.8,8.2,0.2,0.1,2.8,0.091,0.937,High Carb,69.0,320.0,Yes
+91,veg_onion,بصل,Onion,Main Meal,خضروات,VEGETABLE,100 g,40.0,1.1,9.3,0.1,0.1,1.7,0.11,0.93,High Carb,4.0,146.0,Yes
+92,veg_garlic,ثوم,Garlic,Main Meal,خضروات,VEGETABLE,100 g,149.0,6.4,33.1,0.5,0.2,2.1,0.172,0.889,High Carb,17.0,401.0,Yes
+93,veg_arugula,جرجير,Arugula,Main Meal,خضروات,VEGETABLE,100 g,25.0,2.6,3.7,0.7,0.3,1.6,0.416,0.592,High Protein,27.0,369.0,Yes
+94,legume_brown_lentils,عدس بجبة,Brown Lentils,Main Meal,بقوليات,LEGUME,100 g,116.0,9.0,20.1,0.4,0.2,7.9,0.31,0.693,High Carb,7.0,369.0,Yes
+95,fat_sunflower_seeds,لب سوري,Sunflower Seeds,Snack,دهون صحية ومكسرات,HEALTHY_FAT,100 g,584.0,20.8,20.0,51.5,43.8,8.6,0.142,0.137,Healthy Fat,9.0,645.0,No
+96,herb_cumin,كمون,Ground Cumin,Main Meal,أعشاب وتوابل,HERB_EXTRA,100 g,375.0,17.8,44.2,22.3,11.2,10.5,0.19,0.471,Healthy Fat,168.0,1788.0,Yes
+97,herb_coriander,كزبرة ناشفة,Ground Coriander Seed,Main Meal,أعشاب وتوابل,HERB_EXTRA,100 g,298.0,12.4,55.0,17.8,8.9,41.9,0.166,0.738,High Carb,35.0,1267.0,Yes
+98,herb_parsley,بقدونس,Fresh Parsley,Main Meal,أعشاب وتوابل,HERB_EXTRA,100 g,36.0,3.0,6.3,0.8,0.4,3.3,0.333,0.7,High Carb,56.0,554.0,Yes
+99,herb_dill,شبت,Fresh Dill,Main Meal,أعشاب وتوابل,HERB_EXTRA,100 g,43.0,3.5,7.0,1.1,0.6,2.1,0.326,0.651,High Carb,61.0,738.0,Yes
+100,herb_mint,نعناع,Fresh Spearmint,Main Meal,أعشاب وتوابل,HERB_EXTRA,100 g,44.0,3.3,8.4,0.7,0.3,6.8,0.3,0.764,High Carb,31.0,458.0,Yes

@@ -1,0 +1,32 @@
+# Pyrefly Static Type Checker & Language Server Configuration
+
+search-path = [
+    ".",
+    "app"
+]
+
+python-interpreter-path = "C:/Users/Doctor_PC/AppData/Local/Programs/Python/Python312/python.exe"
+
+site-package-path = [
+    "C:/Users/Doctor_PC/AppData/Local/Programs/Python/Python312/Lib/site-packages",
+    "C:/Users/Doctor_PC/AppData/Local/Programs/Python/Python310/lib/site-packages"
+]
+
+python-version = "3.12.0"
+python-platform = "windows"
+
+ignore-missing-imports = ["*"]
+disable-type-errors-in-ide = true
+
+[errors]
+missing-import = false
+bad-argument-type = false
+unsupported-operation = false
+missing-attribute = false
+missing-argument = false
+not-callable = false
+unknown-name = false
+no-matching-overload = false
+bad-assignment = false
+unexpected-keyword = false
+bad-keyword-argument = false

@@ -1,0 +1,117 @@
+{
+  "model_type": "RandomForestClassifier",
+  "model_version": "rf_progression_v1.0",
+  "trained_at": "2026-10-16T05:38:26.255815+00:00",
+  "dataset_size": 25000,
+  "number_of_users": 596,
+  "train_user_count": 476,
+  "test_user_count": 120,
+  "train_rows": 19960,
+  "test_rows": 5040,
+  "feature_count": 46,
+  "class_names": [
+    "INCREASE_LOAD",
+    "INCREASE_REPS",
+    "MAINTAIN",
+    "DELOAD"
+  ],
+  "random_seed": 42,
+  "hyperparameters": {
+    "n_estimators": 200,
+    "class_weight": "balanced",
+    "random_state": 42
+  },
+  "evaluation_metrics": {
+    "accuracy": 0.9591,
+    "precision": 0.9628,
+    "recall": 0.9591,
+    "f1": 0.9592,
+    "classification_report": {
+      "DELOAD": {
+        "precision": 0.981941309255079,
+        "recall": 1.0,
+        "f1-score": 0.9908883826879271,
+        "support": 1305.0
+      },
+      "INCREASE_LOAD": {
+        "precision": 0.9950099800399201,
+        "recall": 0.8823008849557522,
+        "f1-score": 0.9352720450281425,
+        "support": 1130.0
+      },
+      "INCREASE_REPS": {
+        "precision": 0.8890989287964713,
+        "recall": 0.9957657021877205,
+        "f1-score": 0.9394141145139814,
+        "support": 1417.0
+      },
+      "MAINTAIN": {
+        "precision": 0.9991087344028521,
+        "recall": 0.9436026936026936,
+        "f1-score": 0.9705627705627705,
+        "support": 1188.0
+      },
+      "accuracy": 0.9591269841269842,
+      "macro avg": {
+        "precision": 0.9662897381235807,
+        "recall": 0.9554173201865415,
+        "f1-score": 0.9590343281982053,
+        "support": 5040.0
+      },
+      "weighted avg": {
+        "precision": 0.9628152866266224,
+        "recall": 0.9591269841269842,
+        "f1-score": 0.9591557781715138,
+        "support": 5040.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        997,
+        133,
+        0,
+        0
+      ],
+      [
+        5,
+        1411,
+        1,
+        0
+      ],
+      [
+        0,
+        43,
+        1121,
+        24
+      ],
+      [
+        0,
+        0,
+        0,
+        1305
+      ]
+    ],
+    "classes": [
+      "INCREASE_LOAD",
+      "INCREASE_REPS",
+      "MAINTAIN",
+      "DELOAD"
+    ]
+  },
+  "baseline_metrics": {
+    "baseline_strategy": "most_frequent",
+    "accuracy": 0.2812
+  },
+  "cross_validation": {
+    "mean_accuracy": 0.9587,
+    "std": 0.0035,
+    "fold_scores": [
+      0.962,
+      0.9566,
+      0.9566,
+      0.9637,
+      0.9546
+    ]
+  },
+  "sklearn_version": "1.7.2"
+}

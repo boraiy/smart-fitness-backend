@@ -1,0 +1,89 @@
+feature,importance
+rpe,0.22362
+fatigue_score,0.149
+consecutive_successes,0.0833
+consecutive_failures,0.06911
+reps_completed,0.04067
+difficulty_optimal,0.03928
+reps_change_percent,0.03265
+volume_change_percent,0.03009
+completed,0.02986
+difficulty_too_easy,0.02328
+difficulty_failed,0.01987
+target_reps,0.01885
+rolling_avg_reps,0.01765
+liked,0.01696
+previous_rpe,0.01346
+is_compound,0.0132
+previous_reps,0.01216
+difficulty_hard,0.012
+is_isolation,0.01105
+sets_completed,0.00987
+volume,0.00915
+rolling_avg_rpe,0.00815
+preference_score,0.00811
+estimated_1rm,0.00763
+completion_rate,0.0074
+discomfort,0.00681
+equipment_preference_score,0.00665
+BMI,0.00638
+previous_volume,0.00635
+rolling_4_week_volume,0.00629
+exercise_id,0.00615
+age,0.00545
+previous_estimated_1rm,0.00526
+exercise_like_count,0.00506
+rolling_avg_weight,0.00347
+weight_kg,0.00334
+previous_weight_kg,0.00325
+exercise_dislike_count,0.0028
+training_days,0.00233
+pain,0.00185
+goal_maintenance,0.00114
+goal_bulking,0.00107
+target_sets,0.00097
+goal_cutting,0.00096
+sex_female,0.00092
+fitness_level_intermediate,0.00092
+sex_male,0.00088
+exercise_type_Arms,0.00084
+muscle_group_arms,0.00083
+fitness_level_beginner,0.00081
+body_region_lower,0.00077
+body_region_upper,0.00073
+fitness_level_advanced,0.00063
+muscle_group_shoulders,0.00059
+exercise_type_Shoulders,0.00056
+equipment_Dumbbell,0.0005
+exercise_type_Calves,0.0005
+exercise_type_Chest,0.0005
+exercise_type_Back,0.00049
+muscle_group_calves,0.00048
+muscle_group_chest,0.00048
+equipment_Machine,0.00048
+muscle_group_back,0.00045
+muscle_group_quads,0.00045
+muscle_group_hamstrings,0.00044
+exercise_type_Hamstrings,0.00044
+exercise_type_Quads,0.00038
+exercise_type_Adductors,0.00037
+exercise_type_Abductors,0.00036
+muscle_group_abductors,0.00035
+muscle_group_back / shoulders,0.00033
+exercise_type_Back / Shoulders,0.00032
+muscle_group_adductors,0.00031
+muscle_group_glutes,0.00025
+exercise_type_Abs & Core,0.00025
+exercise_type_Glutes,0.00024
+muscle_group_abs & core,0.00023
+exercise_type_Quads / Glutes,0.00019
+muscle_group_quads / glutes,0.00015
+muscle_group_glutes / abductors,0.0001
+exercise_type_Glutes / Abductors,0.0001
+muscle_group_glutes / adductors,9e-05
+muscle_group_arms / shoulders,8e-05
+muscle_group_adductors / abductors,7e-05
+exercise_type_Adductors / Abductors,7e-05
+exercise_type_Arms / Shoulders,7e-05
+exercise_type_Glutes / Adductors,6e-05
+weight_change_percent,0.0

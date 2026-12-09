@@ -1,0 +1,31 @@
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Secrets & environment variables
+.env
+.env.*
+!.env.example
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Temporary uploads / videos
+temp_videos/
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+desktop.ini
+*.log
