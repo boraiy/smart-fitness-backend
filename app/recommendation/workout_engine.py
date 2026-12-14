@@ -27,6 +27,7 @@ from app.recommendation.schemas import (
     WorkoutExercise,
     WorkoutPlan,
 )
+from app.services.exercise_videos import resolve_exercise_video_url
 
 # Relative default paths to authoritative datasets in the workspace
 DEFAULT_SPLIT_DATASET_REL_PATH = Path("exercice_data") / "training_splits_dataset.csv"
@@ -1484,6 +1485,7 @@ class ExerciseSelector:
                 notes=full_notes,
                 is_anchor=is_anchor,
                 angle_focus=angle_desc,
+                video_url=resolve_exercise_video_url(e.name_en),
             )
             workout_exercises.append(we)
 
@@ -1771,6 +1773,7 @@ class ExerciseSelector:
                 exercise_type=e.exercise_role,
                 alternative_exercise_id=alt_id,
                 notes=f"{e.target_area} movement ({e.exercise_role})",
+                video_url=resolve_exercise_video_url(e.name_en),
             )
             workout_exercises.append(we)
 

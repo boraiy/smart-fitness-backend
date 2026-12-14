@@ -47,6 +47,15 @@ def _is_missing_column(error: Exception) -> bool:
     )
 
 
+def _is_fk_violation(error: Exception) -> bool:
+    message = str(error).lower()
+    return (
+        "23503" in message
+        or "foreign key constraint" in message
+        or "violates foreign key" in message
+    )
+
+
 def _insert(table: str, payload: dict) -> dict:
     """Insert one row and return a normalised result dict."""
     response = get_supabase_client().table(table).insert(payload).execute()
@@ -86,7 +95,7 @@ def save_pose_analysis(
     duration_seconds: int = 0,
     source: str = "live_camera",
     source_filename: Optional[str] = None,
-    user_id: Optional[int] = None,
+    user_id: Optional[Any] = None,
     session_id: Optional[str] = None,
     analysis_date: Optional[str] = None,
     hold_seconds: float = 0.0,
@@ -199,6 +208,15 @@ def save_workout(
     try:
         return _insert("workouts", payload)
     except Exception as error:
+        if "user_id" in payload and _is_fk_violation(error):
+            fallback_payload = dict(payload)
+            fallback_payload.pop("user_id", None)
+            try:
+                result = _insert("workouts", fallback_payload)
+                result["warning"] = "Guest/unregistered user_id omitted due to profiles FK."
+                return result
+            except Exception as second_error:
+                return _failed("workouts", second_error)
         return _failed("workouts", error)
 
 
@@ -230,7 +248,7 @@ def save_workout_log(
     exercise_name: Optional[str] = None,
     exercise_id: Optional[int] = None,
     log_date: Optional[str] = None,
-    user_id: Optional[int] = None,
+    user_id: Optional[Any] = None,
 ) -> dict:
     payload = {
         "date": _today(log_date),
@@ -299,6 +317,21 @@ def save_generated_plan(
     try:
         return _insert("generated_plans", payload)
     except Exception as error:
+        if "user_id" in payload and _is_fk_violation(error):
+            fallback_payload = dict(payload)
+            fallback_payload.pop("user_id", None)
+            try:
+                result = _insert("generated_plans", fallback_payload)
+                result["warning"] = "Guest/unregistered user_id omitted due to profiles FK."
+                return result
+            except Exception as fk_second_error:
+                if "training_location" in fallback_payload and _is_missing_column(fk_second_error):
+                    fallback_payload.pop("training_location", None)
+                    try:
+                        return _insert("generated_plans", fallback_payload)
+                    except Exception as third_error:
+                        return _failed("generated_plans", third_error)
+                return _failed("generated_plans", fk_second_error)
         if "training_location" in payload and _is_missing_column(error):
             fallback_payload = dict(payload)
             fallback_payload.pop("training_location", None)

@@ -26,6 +26,7 @@ from app.recommendation.schemas import (
     WorkoutPlan,
 )
 from app.recommendation.workout_engine import BEGINNER_PLAN_ADVISORY, MEDICAL_DISCLAIMER
+from app.services.exercise_videos import resolve_exercise_video_url
 
 DEFAULT_HOME_EXERCISES_REL_PATH = Path("exercice_data") / "home_exercises_database.csv"
 DEFAULT_HOME_SPLITS_REL_PATH = Path("exercice_data") / "home_training_splits_dataset.csv"
@@ -364,6 +365,7 @@ class HomeWorkoutEngine:
             target_area=f"{rec.sub_focus} ({rec.muscle_ar})",
             exercise_type="Home Resistance / Bodyweight",
             notes=notes,
+            video_url=resolve_exercise_video_url(rec.name_en),
         )
 
     def _compute_metrics(self, days: list[WorkoutDay]) -> Dict[str, object]:

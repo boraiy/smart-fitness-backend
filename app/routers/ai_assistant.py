@@ -40,6 +40,10 @@ class ChatRequest(BaseModel):
         default=None,
         description="Authenticated user UUID for saving interaction history to Supabase.",
     )
+    user_profile: Optional[dict] = Field(
+        default=None,
+        description="Optional cached biometric profile (weight_kg, height_cm, age, gender, goal, training_days).",
+    )
 
 
 class ChatClearRequest(BaseModel):
@@ -67,6 +71,7 @@ async def chat_with_assistant(request: ChatRequest):
         result = default_chatbot_engine.process_message(
             message=request.query,
             session_id=request.session_id,
+            user_profile=request.user_profile,
         )
     except Exception as exc:
         logger.exception("Chatbot engine error: %s", exc)
@@ -89,10 +94,10 @@ async def chat_with_assistant(request: ChatRequest):
     )
 
     if saved.get("saved"):
-        message = "Chatbot replied and interaction saved."
+        message = "Chatbot replied and saved to Supabase."
         error = None
     else:
-        message = "Chatbot replied. Supabase persistence skipped."
+        message = "Chatbot replied, but interaction could not be saved to Supabase."
         error = saved.get("warning")
 
     return StandardResponse(
@@ -139,7 +144,7 @@ async def clear_chat_session(request: ChatClearRequest):
 async def interaction_history(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    user_id: int | None = Query(None),
+    user_id: Optional[str] = Query(None),
 ):
     """Retrieve conversation history from Supabase ai_interactions table."""
     if not is_supabase_configured():
@@ -154,8 +159,12 @@ async def interaction_history(
             .order("id", desc=True)
             .range(offset, offset + limit - 1)
         )
-        if user_id is not None:
-            query = query.eq("user_id", user_id)
+        if user_id is not None and str(user_id).strip():
+            try:
+                int_uid = int(user_id)
+                query = query.eq("user_id", int_uid)
+            except ValueError:
+                query = query.eq("user_uuid", user_id)
         rows = query.execute().data or []
         return StandardResponse(success=True, message="AI interaction history retrieved.", data=rows)
     except Exception as error:

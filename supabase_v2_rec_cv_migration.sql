@@ -66,23 +66,23 @@ BEGIN
         SELECT *
         FROM (
             VALUES
-                ('bicep_curl',      'Bicep Curl',      'بايسبس كيرل (ثني الذراعين)',      'Biceps',              'البايسبس',                 'Home (Dumbbell / Band)',    'reps', 'side',  'both', 1001),
-                ('hammer_curl',     'Hammer Curl',     'هامر كيرل (قبضة المطرقة)',        'Biceps',              'البايسبس',                 'Home (Dumbbell / Band)',    'reps', 'side',  'both', 1002),
-                ('squat',           'Squat',           'سكوات (القرفصاء)',               'Quads',               'الفخذ الأمامي',            'Bodyweight / Dumbbell',     'reps', 'side',  'both', 1003),
-                ('wall_sit',        'Wall Sit',        'وول سيت (ثبات الحائط)',           'Quads',               'الفخذ الأمامي',            'Home (Bodyweight)',         'hold', 'side',  'home', 1004),
-                ('lunge',           'Lunge',           'لانج (طعنات الساق)',              'Glutes & Hamstrings', 'المؤخرة والفخذ الخلفي',     'Bodyweight / Dumbbell',     'reps', 'side',  'both', 1005),
-                ('glute_bridge',    'Glute Bridge',    'جلوت بريدج (رفع الحوض)',          'Glutes & Hamstrings', 'المؤخرة والفخذ الخلفي',     'Home (Bodyweight)',         'reps', 'side',  'both', 1006),
-                ('push_up',         'Push Up',         'تمرين الضغط الكلاسيكي',          'Chest',               'الصدر',                    'Bodyweight',                'reps', 'side',  'both', 1007),
-                ('chest_fly',       'Chest Fly',       'تفتيح الصدر (تشست فلاي)',         'Chest',               'الصدر',                    'Dumbbell / Band',           'reps', 'front', 'both', 1008),
-                ('superman',        'Superman',        'تمرين سوبرمان للظهر',             'Back',                'الظهر',                    'Bodyweight',                'reps', 'side',  'both', 1009),
-                ('bent_over_row',   'Bent-Over Row',   'سحب منحني للظهر (بنت أوفر رو)',   'Back',                'الظهر',                    'Dumbbell / Band / Barbell', 'reps', 'side',  'both', 1010),
-                ('shoulder_press',  'Shoulder Press',  'دفع الكتف العلوي',                'Shoulders',           'الأكتاف',                  'Dumbbell / Band',           'reps', 'front', 'both', 1011),
-                ('lateral_raise',   'Lateral Raise',   'رفرفة جانبية للأكتاف',            'Shoulders',           'الأكتاف',                  'Dumbbell / Band',           'reps', 'front', 'both', 1012),
-                ('dips',            'Dips',            'غطس المقعد (ديبس)',               'Triceps',             'الترايسبس',                'Bodyweight / Chair',        'reps', 'side',  'both', 1013),
-                ('overhead_tricep', 'Overhead Tricep', 'ترايسبس علوي خلف الرأس',          'Triceps',             'الترايسبس',                'Dumbbell / Band',           'reps', 'side',  'both', 1014),
-                ('plank',           'Plank',           'تمرين البلانك (ثبات)',            'Core',                'البطن والجذع',             'Bodyweight',                'hold', 'side',  'both', 1015),
-                ('leg_raise',       'Leg Raise',       'رفع الساقين (ليج ريز)',           'Core',                'البطن والجذع',             'Bodyweight',                'reps', 'side',  'both', 1016)
-        ) AS t(exercise_key, name, name_ar, muscle_group, muscle_ar, equipment, tracking_type, camera_view, training_location, home_exercise_id)
+                ('bicep_curl',      'Bicep Curl',      'بايسبس كيرل (ثني الذراعين)',      'Biceps',              'البايسبس',                 'Home (Dumbbell / Band)',    'reps', 'side',  'both', 1001, 'https://www.youtube.com/watch?v=MKWBV29S6c0'),
+                ('hammer_curl',     'Hammer Curl',     'هامر كيرل (قبضة المطرقة)',        'Biceps',              'البايسبس',                 'Home (Dumbbell / Band)',    'reps', 'side',  'both', 1002, 'https://www.youtube.com/watch?v=Hy5L3-QJETc'),
+                ('squat',           'Squat',           'سكوات (القرفصاء)',               'Quads',               'الفخذ الأمامي',            'Bodyweight / Dumbbell',     'reps', 'side',  'both', 1003, 'https://www.youtube.com/watch?v=8uoaYwS6iFM'),
+                ('wall_sit',        'Wall Sit',        'وول سيت (ثبات الحائط)',           'Quads',               'الفخذ الأمامي',            'Home (Bodyweight)',         'hold', 'side',  'home', 1004, 'https://www.youtube.com/watch?v=cWTZ8Am1Ee0'),
+                ('lunge',           'Lunge',           'لانج (طعنات الساق)',              'Glutes & Hamstrings', 'المؤخرة والفخذ الخلفي',     'Bodyweight / Dumbbell',     'reps', 'side',  'both', 1005, 'https://www.youtube.com/watch?v=HIM0GrawvAU'),
+                ('glute_bridge',    'Glute Bridge',    'جلوت بريدج (رفع الحوض)',          'Glutes & Hamstrings', 'المؤخرة والفخذ الخلفي',     'Home (Bodyweight)',         'reps', 'side',  'both', 1006, 'https://www.youtube.com/watch?v=LORVjN2bg5o'),
+                ('push_up',         'Push Up',         'تمرين الضغط الكلاسيكي',          'Chest',               'الصدر',                    'Bodyweight',                'reps', 'side',  'both', 1007, 'https://www.youtube.com/watch?v=pKZ-lkKKMws'),
+                ('chest_fly',       'Chest Fly',       'تفتيح الصدر (تشست فلاي)',         'Chest',               'الصدر',                    'Dumbbell / Band',           'reps', 'front', 'both', 1008, 'https://www.youtube.com/watch?v=rk8YayRoTRQ'),
+                ('superman',        'Superman',        'تمرين سوبرمان للظهر',             'Back',                'الظهر',                    'Bodyweight',                'reps', 'side',  'both', 1009, 'https://www.youtube.com/watch?v=nuKDHrBlpFs'),
+                ('bent_over_row',   'Bent-Over Row',   'سحب منحني للظهر (بنت أوفر رو)',   'Back',                'الظهر',                    'Dumbbell / Band / Barbell', 'reps', 'side',  'both', 1010, 'https://www.youtube.com/watch?v=6gvmcqr226U'),
+                ('shoulder_press',  'Shoulder Press',  'دفع الكتف العلوي',                'Shoulders',           'الأكتاف',                  'Dumbbell / Band',           'reps', 'front', 'both', 1011, 'https://www.youtube.com/watch?v=k6tzKisR3NY'),
+                ('lateral_raise',   'Lateral Raise',   'رفرفة جانبية للأكتاف',            'Shoulders',           'الأكتاف',                  'Dumbbell / Band',           'reps', 'front', 'both', 1012, 'https://www.youtube.com/watch?v=Kl3LEzQ5Zqs'),
+                ('dips',            'Dips',            'غطس المقعد (ديبس)',               'Triceps',             'الترايسبس',                'Bodyweight / Chair',        'reps', 'side',  'both', 1013, 'https://www.youtube.com/watch?v=4ua3MzaU0QU'),
+                ('overhead_tricep', 'Overhead Tricep', 'ترايسبس علوي خلف الرأس',          'Triceps',             'الترايسبس',                'Dumbbell / Band',           'reps', 'side',  'both', 1014, 'https://www.youtube.com/watch?v=b_r_LW4HEcM'),
+                ('plank',           'Plank',           'تمرين البلانك (ثبات)',            'Core',                'البطن والجذع',             'Bodyweight',                'hold', 'side',  'both', 1015, 'https://www.youtube.com/watch?v=v25dawSzRTM'),
+                ('leg_raise',       'Leg Raise',       'رفع الساقين (ليج ريز)',           'Core',                'البطن والجذع',             'Bodyweight',                'reps', 'side',  'both', 1016, 'https://www.youtube.com/watch?v=3oIpxsn6FxQ')
+        ) AS t(exercise_key, name, name_ar, muscle_group, muscle_ar, equipment, tracking_type, camera_view, training_location, home_exercise_id, video_url)
     LOOP
         SELECT id INTO existing_id
         FROM public.exercises
@@ -101,15 +101,16 @@ BEGIN
                 tracking_type     = ex.tracking_type,
                 camera_view       = ex.camera_view,
                 training_location = ex.training_location,
-                home_exercise_id  = ex.home_exercise_id
+                home_exercise_id  = ex.home_exercise_id,
+                video_url         = COALESCE(NULLIF(video_url, ''), ex.video_url)
             WHERE id = existing_id;
         ELSE
             INSERT INTO public.exercises (
                 exercise_key, name, name_ar, muscle_group, muscle_ar,
-                equipment, tracking_type, camera_view, training_location, home_exercise_id
+                equipment, tracking_type, camera_view, training_location, home_exercise_id, video_url
             ) VALUES (
                 ex.exercise_key, ex.name, ex.name_ar, ex.muscle_group, ex.muscle_ar,
-                ex.equipment, ex.tracking_type, ex.camera_view, ex.training_location, ex.home_exercise_id
+                ex.equipment, ex.tracking_type, ex.camera_view, ex.training_location, ex.home_exercise_id, ex.video_url
             );
         END IF;
     END LOOP;

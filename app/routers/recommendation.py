@@ -27,6 +27,7 @@ from app.recommendation.feedback_system import (
     SupabaseFeedbackRepository,
     UserPreferenceLearner,
 )
+from app.services.exercise_videos import resolve_exercise_video_url
 from app.services.persistence import save_generated_plan
 from app.recommendation.food_replacement_service import FoodReplacementService
 from app.recommendation.ml_progression import MLProgressionService
@@ -308,6 +309,7 @@ def list_home_exercises():
             "level": ex.level,
             "importance_focus": ex.importance_focus,
             "cv_exercise_key": cv_key,
+            "video_url": resolve_exercise_video_url(ex.name_en, cv_key),
         })
     return StandardResponse(
         success=True,

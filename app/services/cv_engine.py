@@ -873,8 +873,18 @@ EXERCISE_CATALOG: list[dict[str, str]] = [
 
 
 def get_exercise_metadata() -> list[dict[str, str]]:
-    """Return bilingual metadata for all 16 supported CV exercises."""
-    return [dict(item) for item in EXERCISE_CATALOG]
+    """Return bilingual metadata and YouTube demo URLs for all 16 supported CV exercises."""
+    from app.services.exercise_videos import resolve_exercise_video_url
+
+    items: list[dict[str, str]] = []
+    for item in EXERCISE_CATALOG:
+        entry = dict(item)
+        entry["video_url"] = resolve_exercise_video_url(
+            exercise_name=entry.get("name_en"),
+            cv_key=entry.get("key"),
+        )
+        items.append(entry)
+    return items
 
 
 def parse_exercise_name(name: str) -> Optional[ExerciseType]:

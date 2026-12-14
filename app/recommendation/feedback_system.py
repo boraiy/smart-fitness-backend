@@ -20,6 +20,7 @@ from app.recommendation.exceptions import (
     UserNotFoundError,
 )
 from app.recommendation.home_workout_engine import HomeExerciseDataLoader, HomeWorkoutEngine
+from app.services.exercise_videos import resolve_exercise_video_url
 from app.recommendation.schemas import (
     AdaptedWorkoutPlan,
     ExercisePreferenceState,
@@ -668,6 +669,7 @@ class AdaptiveWorkoutEngine:
                         exercise_role=replacement.exercise_role,
                         fallback_exercise=fallback,
                         beginner_safety_warning=safety_warning,
+                        video_url=resolve_exercise_video_url(replacement.name_en),
                     )
 
                     rep_key = make_exercise_key(replacement.body_region, replacement.id)

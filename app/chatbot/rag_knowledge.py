@@ -39,10 +39,147 @@ def normalize_arabic(text: str) -> str:
     return text
 
 
+def detect_language(text: str) -> str:
+    """Detect primary language ('ar' or 'en') from text."""
+    if not text:
+        return "en"
+    return "ar" if re.search(r"[\u0600-\u06FF]", text) else "en"
+
+
+_STOPWORDS = {
+    # English
+    "what", "how", "many", "much", "give", "me", "best", "good", "for", "the",
+    "and", "with", "about", "should", "can", "could", "would", "is", "are",
+    "in", "of", "to", "a", "an", "my", "do", "does", "did", "have", "has",
+    "after", "before", "eat", "food", "foods", "workout", "workouts",
+    "exercise", "exercises", "fix", "improve", "form", "please", "tell",
+    "recommend", "suggest", "need", "want", "find",
+    # Arabic (already normalized: أ/إ/آ -> ا, ى/ي -> ي, ة/ه -> ه)
+    "ايه", "ما", "هو", "هي", "احسن", "افضل", "عايز", "عاوز", "ممكن", "ازاي",
+    "كيف", "امتي", "متي", "ليه", "كم", "كام", "في", "عن", "من", "علي",
+    "لي", "ليا", "بعد", "قبل", "لو", "سمحت", "يا", "كابتن", "كوتش", "قولي",
+    "اقترح", "رشحلي", "رشح", "التمرين", "تمرين", "تمارين", "اكل", "اكله",
+    "وجبه", "وجبات", "صلح", "تصحيح", "اداء", "تكنيك",
+}
+
+_FOOD_SYNONYMS = {
+    "بيض": "egg eggs بيض",
+    "بيضه": "egg eggs بيض",
+    "egg": "egg بيض",
+    "eggs": "egg بيض",
+    "فراخ": "chicken دجاج فراخ",
+    "دجاج": "chicken دجاج",
+    "صدور": "chicken breast صدر دجاج",
+    "chicken": "chicken دجاج",
+    "قريش": "cottage cheese جبنه قريش",
+    "جبن": "cheese جبنه جبن",
+    "جبنه": "cheese جبنه جبن",
+    "cottage": "cottage جبنه قريش",
+    "cheese": "cheese جبنه",
+    "شوفان": "oats oatmeal شوفان",
+    "oats": "oats شوفان",
+    "oatmeal": "oats شوفان",
+    "رز": "rice ارز رز",
+    "ارز": "rice ارز رز",
+    "rice": "rice ارز",
+    "تونه": "tuna تونه",
+    "tuna": "tuna تونه",
+    "سمك": "fish سمك بلطي تونه سلمون",
+    "fish": "fish سمك",
+    "بطاطس": "potato بطاطس",
+    "بطاطا": "sweet potato بطاطا",
+    "potato": "potato بطاطس",
+    "فول": "fava beans فول مدمس",
+    "fava": "fava فول",
+    "beans": "beans فول فاصوليا",
+    "زبادي": "yogurt زبادي",
+    "yogurt": "yogurt زبادي",
+    "لحم": "beef لحم لحمه",
+    "لحمه": "beef لحم",
+    "beef": "beef لحم",
+    "مكرونه": "pasta مكرونه",
+    "pasta": "pasta مكرونه",
+    "موز": "banana موز",
+    "banana": "banana موز",
+    "لبن": "milk حليب لبن",
+    "حليب": "milk حليب",
+    "milk": "milk حليب",
+    "عيش": "bread خبز عيش بلدي",
+    "خبز": "bread خبز",
+    "bread": "bread خبز",
+    "عدس": "lentils عدس",
+    "lentils": "lentils عدس",
+    "حمص": "chickpeas حمص",
+}
+
+_EXERCISE_SYNONYMS = {
+    "صدر": "chest pectoralis بنش",
+    "بنش": "chest bench press صدر",
+    "chest": "chest pectoralis",
+    "ضهر": "back lats row ظهر",
+    "ظهر": "back lats row ظهر",
+    "back": "back lats row",
+    "كتف": "shoulder deltoid كتف",
+    "اكتاف": "shoulder deltoid اكتاف",
+    "shoulder": "shoulder deltoid",
+    "shoulders": "shoulder deltoid",
+    "باي": "bicep curl بايسبس",
+    "بايسبس": "bicep curl بايسبس",
+    "bicep": "bicep curl",
+    "biceps": "bicep curl",
+    "تراي": "tricep dips extension ترايسبس",
+    "ترايسبس": "tricep dips extension ترايسبس",
+    "tricep": "tricep dips",
+    "triceps": "tricep dips",
+    "رجل": "quads hamstrings glutes squat lunge ارجل",
+    "ارجل": "quads hamstrings glutes squat lunge ارجل",
+    "فخذ": "quads hamstrings افخاذ",
+    "leg": "quads hamstrings glutes squat lunge",
+    "legs": "quads hamstrings glutes squat lunge",
+    "بطن": "abs core plank leg raise بطن",
+    "abs": "abs core plank",
+    "core": "core abs plank",
+    "سكوات": "squat قرفصاء",
+    "قرفصاء": "squat قرفصاء",
+    "ضغط": "push up ضغط",
+    "بوش": "push up ضغط",
+    "بلانك": "plank بلانك",
+    "لانج": "lunge طعنات",
+    "متوازي": "dips غطس",
+    "سوبرمان": "superman سوبرمان",
+    "رفرفه": "lateral raise رفرفه",
+}
+
+
 def strip_arabic_prefixes(token: str) -> str:
     """Strip common Arabic prefixes (ال, وال, فال, بال, كال, لل, ولل) to match root words."""
     cleaned = re.sub(r"^(?:لل|ولل|وال|فال|بال|كال|ال|و)", "", token)
     return cleaned if len(cleaned) >= 2 else token
+
+
+def _extract_search_tokens(norm_q: str, synonym_map: Dict[str, str]) -> List[str]:
+    """Tokenize, remove stopwords, strip Arabic prefixes, and expand synonyms."""
+    raw_tokens = [t for t in norm_q.split() if len(t) > 1]
+    expanded: List[str] = []
+    seen = set()
+
+    def _add(tok: str) -> None:
+        if tok and len(tok) > 1 and tok not in _STOPWORDS and tok not in seen:
+            seen.add(tok)
+            expanded.append(tok)
+
+    for tok in raw_tokens:
+        stripped = strip_arabic_prefixes(tok)
+        if tok in _STOPWORDS or stripped in _STOPWORDS:
+            continue
+        _add(tok)
+        _add(stripped)
+        for key in (tok, stripped):
+            syn = synonym_map.get(key)
+            if syn:
+                for s_tok in syn.split():
+                    _add(s_tok)
+    return expanded
 
 
 class KnowledgeBaseRAG:
@@ -125,20 +262,9 @@ class KnowledgeBaseRAG:
         self.home_splits = self._load_csv("exercice_data/home_training_splits_dataset.csv")
 
     def search_foods(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
-        """Search foods by Arabic or English query with score ranking."""
+        """Search foods by Arabic or English query with bilingual synonym & stopword handling."""
         norm_q = normalize_arabic(query)
-        # Synonym enrichment for Egyptian colloquial food names
-        if "فراخ" in norm_q and "دجاج" not in norm_q:
-            norm_q += " دجاج"
-        if "ارز" in norm_q and "رز" not in norm_q:
-            norm_q += " رز"
-
-        raw_tokens = [t for t in norm_q.split() if len(t) > 1]
-        tokens = set(raw_tokens)
-        for t in raw_tokens:
-            stripped = strip_arabic_prefixes(t)
-            if len(stripped) > 1:
-                tokens.add(stripped)
+        tokens = _extract_search_tokens(norm_q, _FOOD_SYNONYMS)
 
         if not tokens:
             return self.foods[:limit]
@@ -151,13 +277,13 @@ class KnowledgeBaseRAG:
             norm_cat = normalize_arabic(food["category_ar"]) + " " + food["category"].lower()
 
             # Exact match bonus
-            if norm_q in norm_ar or norm_q in norm_en:
+            if norm_q and (norm_q in norm_ar or norm_q in norm_en):
                 score += 15.0
             for t in tokens:
                 if t in norm_ar:
                     score += 6.0
                 if t in norm_en:
-                    score += 4.0
+                    score += 4.5
                 if t in norm_cat:
                     score += 2.0
 
@@ -175,14 +301,9 @@ class KnowledgeBaseRAG:
         level: Optional[str] = None,
         limit: int = 5,
     ) -> List[Dict[str, Any]]:
-        """Search exercises with fuzzy matching and filtering."""
+        """Search exercises with bilingual synonym matching and filtering."""
         norm_q = normalize_arabic(query)
-        raw_tokens = [t for t in norm_q.split() if len(t) > 1]
-        tokens = set(raw_tokens)
-        for t in raw_tokens:
-            stripped = strip_arabic_prefixes(t)
-            if len(stripped) > 1:
-                tokens.add(stripped)
+        tokens = _extract_search_tokens(norm_q, _EXERCISE_SYNONYMS)
 
         scored: List[Tuple[float, Dict[str, Any]]] = []
         for ex in self.all_exercises:
@@ -206,15 +327,18 @@ class KnowledgeBaseRAG:
             if norm_q:
                 if norm_q in name_ar or norm_q in name_en:
                     score += 15.0
-                for t in tokens:
-                    if t in name_ar:
-                        score += 5.0
-                    if t in name_en:
-                        score += 3.0
-                    if t in focus:
-                        score += 2.5
-                    if t in primary:
-                        score += 2.0
+                if tokens:
+                    for t in tokens:
+                        if t in name_ar:
+                            score += 5.0
+                        if t in name_en:
+                            score += 4.0
+                        if t in primary:
+                            score += 3.0
+                        if t in focus:
+                            score += 1.5
+                else:
+                    score = 1.0
             else:
                 score = 1.0
 
@@ -245,12 +369,7 @@ class KnowledgeBaseRAG:
     def search_home_exercises(self, query: str = "", limit: int = 5) -> List[Dict[str, Any]]:
         """Search strictly inside the isolated Home exercise catalog."""
         norm_q = normalize_arabic(query)
-        raw_tokens = [t for t in norm_q.split() if len(t) > 1]
-        tokens = set(raw_tokens)
-        for t in raw_tokens:
-            stripped = strip_arabic_prefixes(t)
-            if len(stripped) > 1:
-                tokens.add(stripped)
+        tokens = _extract_search_tokens(norm_q, _EXERCISE_SYNONYMS)
 
         scored: List[Tuple[float, Dict[str, Any]]] = []
         for ex in self.home_exercises:
@@ -342,8 +461,8 @@ class KnowledgeBaseRAG:
         return "\n\n".join(context_parts)
 
     def is_in_fitness_domain(self, query: str) -> bool:
-        """Strict Domain Guardrail.
-        
+        """Strict Domain Guardrail (bilingual AR/EN).
+
         Verifies if query relates to fitness, bodybuilding, exercises, nutrition,
         calories, health, gym, or greetings. Rejects out-of-domain topics.
         """
@@ -352,21 +471,25 @@ class KnowledgeBaseRAG:
 
         norm_q = normalize_arabic(query)
 
-        # 1. Check for explicit out-of-domain non-fitness topics
+        # 1. Check for explicit out-of-domain non-fitness topics (Arabic + English)
         out_of_domain_blacklist = [
             "كود", "برمج", "بايثون", "جافا", "خوارزمي", "سياس", "انتخاب",
             "حرب", "رئيس", "اقتصاد", "بورصه", "فيلم", "مسلسل", "اغني",
-            "عاصم", "تاريخ", "جغرافيا", "فضاء", "كواكب", "كوره", "ماتش"
+            "عاصم", "تاريخ", "جغرافيا", "فضاء", "كواكب", "كوره", "ماتش",
+            "python", "javascript", "coding", "programming", "algorithm",
+            "politics", "election", "president", "economy", "stock market",
+            "movie", "series", "song", "capital of", "world cup",
+            "history of", "geography", "weather", "football match",
         ]
         has_blacklisted = any(
-            re.search(rf"(?:^|[^\w\u0621-\u064A]){bw}", norm_q)
+            re.search(rf"(?:^|[^\w\u0621-\u064A]){re.escape(bw)}", norm_q)
             for bw in out_of_domain_blacklist
         )
         if has_blacklisted:
-            # Only allow if explicitly combined with gym/fitness context (e.g. كود الخصم للجيم)
+            # Only allow if explicitly combined with gym/fitness context
             gym_override = any(
                 re.search(rf"(?:^|[^\w\u0621-\u064A]){kw}", norm_q)
-                for kw in ["تمرين", "جيم", "دايت", "سعرات", "عضل"]
+                for kw in ["تمرين", "جيم", "دايت", "سعرات", "عضل", "gym", "workout", "diet", "fitness", "calorie"]
             )
             if not gym_override:
                 return False
@@ -375,38 +498,71 @@ class KnowledgeBaseRAG:
         friendly_keywords = [
             "سلام", "مرحبا", "اهلا", "صباح", "مساء", "شكرا", "تسلم", "الله",
             "مين انت", "من انت", "تعرف ايه", "بتعمل ايه", "وظيفتك", "مساعدتك",
-            "هلا", "هاي", "ازيك", "عامل ايه", "يا كابتن", "كوتش", "help", "hello", "hi"
+            "هلا", "هاي", "ازيك", "عامل ايه", "يا كابتن", "كوتش",
+            "help", "hello", "hi", "hey", "good morning", "good evening",
+            "thanks", "thank you", "who are you", "what can you do",
         ]
         for kw in friendly_keywords:
-            if re.search(rf"(?:^|[^\w\u0621-\u064A]){kw}", norm_q):
+            if re.search(rf"(?:^|[^\w\u0621-\u064A]){re.escape(kw)}", norm_q):
                 return True
 
-        # 3. Fitness & Nutrition Domain Keywords (checked as whole words / stems)
+        # 3. Bilingual Fitness & Nutrition Domain Keywords (Arabic + English)
         fitness_keywords = [
+            # Arabic
             "سعرات", "كالوري", "كالوريز", "تغذيه", "اكل", "وجبه", "وجبات", "دايت", "رجيم",
             "بروتين", "كارب", "دهون", "ماكروز", "الياف", "فيتامين", "مكمل", "مكملات",
-            "بديل", "استبدال", "غذائي", "غذاء", "قيمه غذائيه", "صحي",
+            "بديل", "بدائل", "استبدال", "غذائي", "غذاء", "قيمه غذائيه", "صحي", "صحيه",
             "تمرين", "تمارين", "تدريب", "جيم", "عضل", "عضلات", "حديد", "فتنس", "لياقه",
-            "تنشيف", "تضخيم", "تخسيس", "خساره وزن", "زياده وزن", "ثبات", "وزن", "طول",
-            "صدر", "بنش", "ضهر", "ظهر", "كتف", "باي", "تراي", "ارجل", "رجل", "افخاذ",
+            "تنشيف", "تضخيم", "تخسيس", "اخس", "انشف", "اضخم", "نحافه", "رشاقه", "جسم",
+            "خساره وزن", "زياده وزن", "ثبات", "وزن", "طول", "حرق دهون", "بناء",
+            "صدر", "بنش", "ضهر", "ظهر", "كتف", "اكتاف", "باي", "تراي", "ارجل", "رجل", "افخاذ",
             "بطن", "سمانه", "سواعد", "سكوات", "ديدلفت", "عقله", "متوازي", "كارديو",
-            "جري", "مشي", "فول", "بيض", "فراخ", "دجاج", "لحمه", "سمك", "تونه", "جبن", "ارز", "رز",
-            "شوفان", "موز", "بطاطس", "بطاطا", "مكرونه", "لبن", "زبادي", "عيش", "خبز",
+            "ضغط", "بوش اب", "بلانك", "لانج", "سوبرمان", "رفرفه",
+            "صلح", "تصحيح", "تكنيك", "اداء", "فطار", "غدا", "غداء", "عشا", "عشاء", "سناك",
+            "جري", "مشي", "فول", "بيض", "فراخ", "دجاج", "لحمه", "لحم", "سمك", "تونه",
+            "جبن", "قريش", "ارز", "رز", "شوفان", "موز", "بطاطس", "بطاطا", "مكرونه",
+            "لبن", "حليب", "زبادي", "عيش", "خبز", "عدس", "حمص",
             "bmr", "tdee", "bmi", "كتله الجسم", "حرق", "سعره", "ايض", "معدل الحرق",
-            "نظام", "جدول", "سبليت", "split", "push", "pull", "legs", "upper", "lower",
-            "full body", "اصابه", "الم", "ركبه", "قطنيه", "احماء", "اطالات",
-            "بيت", "منزل", "منزلي", "home",
-            "راحه", "نوم", "استشفاء", "مياه", "كرياتين", "واي بروتين", "كافيين"
+            "نظام", "جدول", "سبليت", "اصابه", "الم", "ركبه", "قطنيه", "احماء", "اطالات",
+            "بيت", "منزل", "منزلي", "راحه", "نوم", "استشفاء", "مياه", "ماء", "مايه", "ميه",
+            "كرياتين", "واي بروتين", "كافيين",
+            # English
+            "workout", "workouts", "exercise", "exercises", "gym", "fitness",
+            "muscle", "muscles", "bodybuilding", "strength", "hypertrophy",
+            "chest", "back", "shoulder", "shoulders", "bicep", "biceps",
+            "tricep", "triceps", "leg", "legs", "quad", "quads", "hamstring",
+            "glute", "glutes", "abs", "core", "calf", "calves",
+            "squat", "bench", "press", "deadlift", "curl", "row", "lunge",
+            "plank", "pushup", "push up", "dips", "pullup", "wall sit",
+            "cardio", "run", "running", "walk", "walking", "stretch", "stretching",
+            "warmup", "warm up", "form", "technique", "posture", "reps", "sets",
+            "rest", "overload", "calorie", "calories", "macro", "macros",
+            "protein", "carb", "carbs", "fat", "fats", "fiber", "diet",
+            "nutrition", "food", "foods", "meal", "meals", "eat", "eating",
+            "breakfast", "lunch", "dinner", "snack", "egg", "eggs", "chicken",
+            "beef", "fish", "tuna", "oats", "oatmeal", "rice", "potato",
+            "milk", "yogurt", "cheese", "cottage", "banana", "water", "hydration",
+            "alternative", "alternatives", "replace", "replacement", "substitute",
+            "weight", "height", "age", "lose", "loss", "gain", "bulk", "bulking",
+            "cut", "cutting", "maintain", "maintenance", "lean", "fat loss",
+            "supplement", "supplements", "creatine", "whey", "caffeine", "vitamin",
+            "recovery", "sleep", "injury", "pain", "sore", "plan", "schedule",
+            "program", "routine", "coach", "train", "training", "daily",
+            "calculate", "calculator", "split", "push", "pull", "legs",
+            "upper", "lower", "full body", "home",
         ]
         for kw in fitness_keywords:
-            if re.search(rf"(?:^|[^\w\u0621-\u064A])(?:و|ف|ب|ك|ال|وال|بال|لل|ولل)?{kw}", norm_q):
+            if re.search(rf"(?:^|[^\w\u0621-\u064A])(?:و|ف|ب|ك|ال|وال|بال|لل|ولل)?{re.escape(kw)}", norm_q):
                 return True
 
-        # Check against food names
+        # Check against food names (Arabic stems and English words)
         for f in self.foods:
             name_stem = strip_arabic_prefixes(normalize_arabic(f["name_ar"]))
-            if len(name_stem) > 2 and re.search(rf"(?:^|[^\w\u0621-\u064A]){name_stem}", norm_q):
+            if len(name_stem) > 2 and re.search(rf"(?:^|[^\w\u0621-\u064A]){re.escape(name_stem)}", norm_q):
                 return True
+            for en_word in f["name_en"].lower().split():
+                if len(en_word) > 3 and re.search(rf"\b{re.escape(en_word)}\b", norm_q):
+                    return True
 
         # Short general prompts
         if len(norm_q.split()) <= 2 and not has_blacklisted:

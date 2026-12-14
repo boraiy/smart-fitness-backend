@@ -27,6 +27,7 @@ from app.services.cv_engine import (
     serialize_landmarks,
     visible_connections,
 )
+from app.services.exercise_videos import get_cv_video_map
 from app.services.persistence import save_pose_analysis, save_workout, save_workout_log
 
 logger = logging.getLogger("live_cv")
@@ -39,7 +40,7 @@ class LiveWorkoutSession:
     def __init__(
         self,
         exercise: ExerciseType | str,
-        user_id: Optional[int] = None,
+        user_id: Optional[str] = None,
         lang: str = "en",
     ):
         if isinstance(exercise, ExerciseType):
@@ -74,6 +75,7 @@ class LiveWorkoutSession:
         self.last_right_angles: dict[str, float] = {}
         self.last_orientation = "unknown"
         self.mistake_counts: dict[str, int] = {}
+        self._last_hold_cue_sec = 0
         self._closed = False
 
     # ------------------------------------------------------------------
@@ -134,6 +136,8 @@ class LiveWorkoutSession:
             "coaching_tip": "",
             "coaching_tip_ar": "",
             "coaching_tip_en": "",
+            "audio_cue": "",
+            "audio_priority": "low",
             "tip_key": "",
             "faulty_joint": "",
             "has_mistake": False,
@@ -154,7 +158,12 @@ class LiveWorkoutSession:
             self.last_angles = {}
             self.last_left_angles = {}
             self.last_right_angles = {}
-            result["tips"].append("Stand in front of the camera to begin tracking")
+            no_person_tip = (
+                "قف أمام الكاميرا لبدء التحليل"
+                if self.lang == "ar"
+                else "Stand in front of the camera to begin tracking"
+            )
+            result["tips"].append(no_person_tip)
             return result
 
         result["person_detected"] = True
@@ -208,13 +217,18 @@ class LiveWorkoutSession:
         if angles is None:
             result["body_visible"] = False
             if orientation == "front" and not is_front:
-                result["tips"].append(
-                    "Stand sideways & step back so your full body is visible"
-                )
+                vis_ar = "قف بالجنب وابتعد قليلاً ليظهر جسمك بالكامل"
+                vis_en = "Stand sideways & step back so your full body is visible"
             else:
-                result["tips"].append(
-                    "Step back so shoulder, elbow & hip are clearly visible"
-                )
+                vis_ar = "ابتعد قليلاً ليظهر الكتف والكوع والحوض بوضوح"
+                vis_en = "Step back so shoulder, elbow & hip are clearly visible"
+            vis_tip = vis_ar if self.lang == "ar" else vis_en
+            result["tips"].append(vis_tip)
+            result["coaching_tip_ar"] = vis_ar
+            result["coaching_tip_en"] = vis_en
+            result["coaching_tip"] = vis_tip
+            result["audio_cue"] = vis_tip
+            result["audio_priority"] = "normal"
             return result
 
         result["body_visible"] = True
@@ -238,12 +252,24 @@ class LiveWorkoutSession:
         if is_front:
             if orientation == "side":
                 orientation_mismatch = True
-                result["tips"].append("Please face the camera directly (Front View)")
+                ori_ar = "يرجى مواجهة الكاميرا مباشرة ليظهر جسمك بوضوح"
+                ori_en = "Please face the camera directly (Front View)"
+                ori_tip = ori_ar if self.lang == "ar" else ori_en
+                result["tips"].append(ori_tip)
+                result["coaching_tip_ar"] = ori_ar
+                result["coaching_tip_en"] = ori_en
+                result["coaching_tip"] = ori_tip
+                result["tip_key"] = "orientation_front"
         elif orientation == "front":
             orientation_mismatch = True
-            result["tips"].append(
-                "Stand sideways (Side View) for accurate arm tracking"
-            )
+            ori_ar = "يرجى الوقوف بالجنب للكاميرا لتتبع الحركة بدقة"
+            ori_en = "Stand sideways (Side View) for accurate arm tracking"
+            ori_tip = ori_ar if self.lang == "ar" else ori_en
+            result["tips"].append(ori_tip)
+            result["coaching_tip_ar"] = ori_ar
+            result["coaching_tip_en"] = ori_en
+            result["coaching_tip"] = ori_tip
+            result["tip_key"] = "orientation_side"
         result["orientation_mismatch"] = orientation_mismatch
 
         live_tips: list[tuple[str, str]] = []
@@ -338,6 +364,31 @@ class LiveWorkoutSession:
             # A freshly completed rep is a natural moment for one correction.
             result["tips"] = result["tips"][:1]
 
+        # Build concise voice-ready audio_cue for mobile TTS
+        if result["has_mistake"] and result["coaching_tip"]:
+            result["audio_cue"] = result["coaching_tip"]
+            result["audio_priority"] = "high"
+        elif orientation_mismatch and result["coaching_tip"]:
+            result["audio_cue"] = result["coaching_tip"]
+            result["audio_priority"] = "high"
+        elif new_rep:
+            rep_n = self.rep_state.rep_count
+            if self.lang == "ar":
+                result["audio_cue"] = f"عدة {rep_n}، ممتاز" if rep_n % 5 == 0 else f"عدة {rep_n}"
+            else:
+                result["audio_cue"] = f"Rep {rep_n}, great job!" if rep_n % 5 == 0 else f"Rep {rep_n}"
+            result["audio_priority"] = "normal"
+        elif self.exercise_type in HOLD_EXERCISES and self.rep_state.is_holding:
+            whole_sec = int(self.rep_state.hold_seconds)
+            if whole_sec >= 5 and whole_sec % 5 == 0 and whole_sec > self._last_hold_cue_sec:
+                self._last_hold_cue_sec = whole_sec
+                result["audio_cue"] = (
+                    f"{whole_sec} ثواني، استمر"
+                    if self.lang == "ar"
+                    else f"{whole_sec} seconds, keep holding"
+                )
+                result["audio_priority"] = "normal"
+
         return result
 
     @property
@@ -430,6 +481,7 @@ class LiveWorkoutSession:
                 f"Completed {summary_metric} with {score:.1f}% form score via AI Camera."
             ),
             duration_minutes=duration_minutes,
+            user_id=self.user_id,
         )
         log_result = save_workout_log(
             sets_done=1,
@@ -519,6 +571,7 @@ async def get_realtime_info():
         "protocol": "WebSocket",
         "websocket_url": "ws://localhost:8000/api/v1/live/ws/track/{exercise_name}",
         "supported_exercises": _supported_exercises(),
+        "video_urls": get_cv_video_map(),
         "exercises_endpoint": "/api/v1/live/exercises",
         "image_endpoint": "/api/v1/live/analyze-frame",
         "request": {
@@ -537,6 +590,8 @@ async def get_realtime_info():
             "coaching_tip",
             "coaching_tip_ar",
             "coaching_tip_en",
+            "audio_cue",
+            "audio_priority",
             "tip_key",
             "faulty_joint",
             "has_mistake",
@@ -570,7 +625,7 @@ async def analyze_frame(
     image: UploadFile = File(...),
     exercise_type: str = Form("BICEP_CURL"),
     include_overlay: bool = Form(False),
-    user_id: Optional[int] = Form(None),
+    user_id: Optional[str] = Form(None),
     lang: str = Form("en"),
 ):
     """Analyze a single uploaded image and optionally return an annotated JPEG.
@@ -661,7 +716,7 @@ async def analyze_frame(
 async def websocket_tracking(
     websocket: WebSocket,
     exercise_name: str,
-    user_id: Optional[int] = Query(default=None),
+    user_id: Optional[str] = Query(default=None),
     lang: str = Query(default="en"),
 ):
     """WebSocket endpoint for real-time exercise tracking."""

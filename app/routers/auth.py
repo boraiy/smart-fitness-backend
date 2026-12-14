@@ -19,6 +19,11 @@ class SignupRequest(BaseModel):
     full_name: Optional[str] = Field(default=None, max_length=200)
 
 
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=320)
+    password: str = Field(..., min_length=1, max_length=200)
+
+
 @router.post("/signup", response_model=StandardResponse[dict])
 async def signup(payload: Optional[SignupRequest] = Body(default=None)):
     """Create a Supabase Auth user.
@@ -74,6 +79,50 @@ async def signup(payload: Optional[SignupRequest] = Body(default=None)):
         logger.exception("Supabase signup failed")
         return StandardResponse(
             success=False, message="Signup failed.", error=str(error)
+        )
+
+
+@router.post("/login", response_model=StandardResponse[dict])
+async def login(payload: LoginRequest):
+    """Sign in an existing user with Supabase Auth email & password."""
+    if not is_supabase_configured():
+        return StandardResponse(
+            success=False, message="Supabase is not configured.", error="not_configured"
+        )
+
+    try:
+        from app.core.database import get_supabase_client
+
+        response = get_supabase_client().auth.sign_in_with_password(
+            {"email": payload.email, "password": payload.password}
+        )
+        user = getattr(response, "user", None)
+        session = getattr(response, "session", None)
+        user_id = getattr(user, "id", None)
+
+        profile_res = fetch_profile(user_id) if user_id else {"found": False, "row": None}
+        profile_row = profile_res.get("row") or {}
+        user_meta = getattr(user, "user_metadata", None) or {}
+        full_name = profile_row.get("full_name") or user_meta.get("full_name") or payload.email.split("@")[0]
+
+        return StandardResponse(
+            success=True,
+            message="Login successful.",
+            data={
+                "user_id": user_id,
+                "email": getattr(user, "email", payload.email),
+                "full_name": full_name,
+                "access_token": getattr(session, "access_token", None),
+                "refresh_token": getattr(session, "refresh_token", None),
+                "needs_onboarding": not bool(profile_res.get("found")),
+            },
+        )
+    except Exception as error:
+        logger.warning("Supabase login failed: %s", error)
+        return StandardResponse(
+            success=False,
+            message="Invalid email or password.",
+            error=str(error),
         )
 
 
