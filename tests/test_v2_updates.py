@@ -7,6 +7,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.chatbot.rag_knowledge import knowledge_base
+from app.core.security import AuthUser, get_current_user
 from app.main import app
 from app.recommendation.feedback_system import (
     AdaptiveWorkoutEngine,
@@ -245,6 +246,14 @@ class OnboardingLocationDaysTests(unittest.TestCase):
             "fitness_goal": "build muscle",
         }
 
+        app.dependency_overrides[get_current_user] = lambda: AuthUser(
+            id=base_payload["user_id"])
+        try:
+            self._onboarding_location_days(base_payload)
+        finally:
+            app.dependency_overrides.pop(get_current_user, None)
+
+    def _onboarding_location_days(self, base_payload) -> None:
         # 1. Gym with 6 days is rejected
         bad = client.post(
             "/api/v1/auth/onboarding",
@@ -253,7 +262,7 @@ class OnboardingLocationDaysTests(unittest.TestCase):
         self.assertEqual(bad.status_code, 422)
 
         # 2. Home with 6 days succeeds and passes fields to save_profile
-        with patch(
+        with patch("app.routers.auth.is_supabase_configured", return_value=True), patch(
             "app.routers.auth.save_profile",
             return_value={"saved": True, "id": base_payload["user_id"], "warning": None},
         ) as mock_save:
@@ -270,7 +279,7 @@ class OnboardingLocationDaysTests(unittest.TestCase):
         self.assertEqual(mock_save.call_args.kwargs["training_days"], 6)
 
         # 3. Omitting both keeps backwards-compatible defaults ("gym", 4)
-        with patch(
+        with patch("app.routers.auth.is_supabase_configured", return_value=True), patch(
             "app.routers.auth.save_profile",
             return_value={"saved": True, "id": base_payload["user_id"], "warning": None},
         ) as mock_default:

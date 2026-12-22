@@ -8,9 +8,13 @@ system's original API surface with the backend's StandardResponse wrapper.
 from __future__ import annotations
 
 import logging
-from typing import List, Optional
+from typing import Any, List, Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
+
+from app.core.config import get_settings
+from app.core.security import AuthUser, get_current_user, get_optional_user, require_owner, resolve_owner_id
 
 from app.recommendation.exceptions import (
     ExerciseNotFoundError,
@@ -20,18 +24,8 @@ from app.recommendation.exceptions import (
     RecommendationSystemError,
     SubstitutionNotFoundError,
 )
-from app.recommendation.feedback_system import (
-    AdaptiveWorkoutEngine,
-    FeedbackRepository,
-    InMemoryFeedbackRepository,
-    SupabaseFeedbackRepository,
-    UserPreferenceLearner,
-)
 from app.services.exercise_videos import resolve_exercise_video_url
-from app.services.persistence import save_generated_plan
-from app.recommendation.food_replacement_service import FoodReplacementService
-from app.recommendation.ml_progression import MLProgressionService
-from app.recommendation.recommendation_system import RecommendationSystem
+from app.services.persistence import save_generated_plan, save_workout, save_workout_log
 from app.recommendation.schemas import (
     AdaptedWorkoutPlan,
     AdaptWorkoutRequest,
@@ -54,36 +48,85 @@ from app.recommendation.schemas import (
     WorkoutFeedbackRecord,
     WorkoutFeedbackResponse,
 )
-from app.recommendation.set_progression import IntraSetProgressionEngine
-from app.recommendation.home_workout_engine import (
-    HomeExerciseDataLoader,
-    HomeSplitDataLoader,
-)
-from app.recommendation.workout_engine import ExerciseDataLoader
 from app.models.schemas import StandardResponse
 
 logger = logging.getLogger("recommendation")
 
 # ============================================================================
-# Shared singletons (module-level, initialised once at import time)
+# Shared singletons (lazy: built on first use so /health and /live/exercises
+# stay light on 512 MB free-tier instances; the ML artifact is not loaded
+# until a prediction is actually requested)
 # ============================================================================
 
-_feedback_repository: FeedbackRepository = SupabaseFeedbackRepository()
-_exercise_loader = ExerciseDataLoader()
-_home_exercise_loader = HomeExerciseDataLoader()
-_home_split_loader = HomeSplitDataLoader()
-_learner = UserPreferenceLearner(_feedback_repository, _exercise_loader, _home_exercise_loader)
-_adaptive_engine = AdaptiveWorkoutEngine(_exercise_loader, _feedback_repository)
-_ml_service = MLProgressionService()
-_replacement_service = FoodReplacementService()
-_set_progression_engine = IntraSetProgressionEngine()
-_recommendation_system = RecommendationSystem(
-    feedback_repository=_feedback_repository,
-    adaptive_workout_engine=_adaptive_engine,
-    ml_service=_ml_service,
-    user_preference_learner=_learner,
-    exercise_loader=_exercise_loader,
-)
+from functools import lru_cache
+
+
+@lru_cache(maxsize=1)
+def _get_feedback_repository():
+    from app.recommendation.feedback_system import SupabaseFeedbackRepository
+    return SupabaseFeedbackRepository()
+
+
+@lru_cache(maxsize=1)
+def _get_exercise_loader():
+    from app.recommendation.workout_engine import ExerciseDataLoader
+    return ExerciseDataLoader()
+
+
+@lru_cache(maxsize=1)
+def _get_home_exercise_loader():
+    from app.recommendation.home_workout_engine import HomeExerciseDataLoader
+    return HomeExerciseDataLoader()
+
+
+@lru_cache(maxsize=1)
+def _get_home_split_loader():
+    from app.recommendation.home_workout_engine import HomeSplitDataLoader
+    return HomeSplitDataLoader()
+
+
+@lru_cache(maxsize=1)
+def _get_learner():
+    from app.recommendation.feedback_system import UserPreferenceLearner
+    return UserPreferenceLearner(_get_feedback_repository(), _get_exercise_loader(),
+                                 _get_home_exercise_loader())
+
+
+@lru_cache(maxsize=1)
+def _get_adaptive_engine():
+    from app.recommendation.feedback_system import AdaptiveWorkoutEngine
+    return AdaptiveWorkoutEngine(_get_exercise_loader(), _get_feedback_repository())
+
+
+@lru_cache(maxsize=1)
+def _get_ml_service():
+    from app.recommendation.ml_progression import MLProgressionService
+    return MLProgressionService(auto_load=False)
+
+
+@lru_cache(maxsize=1)
+def _get_replacement_service():
+    from app.recommendation.food_replacement_service import FoodReplacementService
+    return FoodReplacementService()
+
+
+@lru_cache(maxsize=1)
+def _get_set_progression_engine():
+    from app.recommendation.set_progression import IntraSetProgressionEngine
+    return IntraSetProgressionEngine()
+
+
+@lru_cache(maxsize=1)
+def _get_recommendation_system():
+    from app.recommendation.recommendation_system import RecommendationSystem
+    return RecommendationSystem(
+        feedback_repository=_get_feedback_repository(),
+        adaptive_workout_engine=_get_adaptive_engine(),
+        ml_service=_get_ml_service(),
+        user_preference_learner=_get_learner(),
+        exercise_loader=_get_exercise_loader(),
+    )
+
 
 # ============================================================================
 # Router
@@ -98,7 +141,10 @@ def rec_health():
     return StandardResponse(
         success=True,
         message="Recommendation system is operational.",
-        data={"status": "healthy", "ml_ready": _ml_service.is_model_available},
+        data={"status": "healthy",
+              "ml_ready": __import__("pathlib").Path("models/progression_model.joblib").is_file()
+              or __import__("pathlib").Path(__file__).resolve().parents[2].joinpath(
+                  "models/progression_model.joblib").is_file()},
     )
 
 
@@ -111,13 +157,15 @@ def rec_health():
     response_model=StandardResponse[RecommendationResponse],
     summary="Generate a full personalised workout + nutrition recommendation",
 )
-def generate_recommendation(request: RecommendationRequest):
+def generate_recommendation(request: RecommendationRequest, user: Optional[AuthUser] = Depends(get_optional_user)):
     """Run the complete Phase 1-6 pipeline:
     biometrics → nutrition → workout → adaptive preferences → ML progression.
     Automatically saves the resulting plan to Supabase generated_plans.
     """
+    owner_id = resolve_owner_id(user, request.user_id)
+    request.user_id = owner_id or "guest"
     try:
-        result = _recommendation_system.generate_recommendation(request)
+        result = _get_recommendation_system().generate_recommendation(request)
 
         # Persist full recommendation plan to Supabase generated_plans
         plan_save = save_generated_plan(
@@ -125,7 +173,7 @@ def generate_recommendation(request: RecommendationRequest):
             model_used="RandomForest_v1.0_MifflinStJeor",
             response_json=result.model_dump(mode="json"),
             version=1,
-            user_id=request.user_id,
+            user_id=owner_id,
             training_location=request.training_location,
         )
 
@@ -147,7 +195,7 @@ def generate_recommendation(request: RecommendationRequest):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(err)) from err
     except Exception as err:
         logger.exception("Unexpected error in recommendation pipeline")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(err)) from err
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal server error.") from err
 
 
 # ---------------------------------------------------------------------------
@@ -159,10 +207,11 @@ def generate_recommendation(request: RecommendationRequest):
     response_model=StandardResponse[WorkoutFeedbackResponse],
     summary="Submit workout exercise performance feedback",
 )
-def submit_workout_feedback(feedback: WorkoutFeedbackInput):
+def submit_workout_feedback(feedback: WorkoutFeedbackInput, user: Optional[AuthUser] = Depends(get_optional_user)):
     """Record workout feedback, update user preference memory, return adaptive action."""
+    feedback.user_id = resolve_owner_id(user, feedback.user_id) or "guest"
     try:
-        response = _learner.process_feedback(feedback)
+        response = _get_learner().process_feedback(feedback)
         return StandardResponse(success=True, message="Feedback recorded.", data=response)
     except ExerciseNotFoundError as err:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(err)) from err
@@ -175,9 +224,10 @@ def submit_workout_feedback(feedback: WorkoutFeedbackInput):
     response_model=StandardResponse[List[WorkoutFeedbackRecord]],
     summary="Retrieve user workout feedback history",
 )
-def get_user_feedback_history(user_id: str):
+def get_user_feedback_history(user_id: str, user: AuthUser = Depends(get_current_user)):
+    require_owner(user, user_id)
     """Return all historical feedback submissions for a given user."""
-    records = _feedback_repository.get_user_feedback(user_id)
+    records = _get_feedback_repository().get_user_feedback(user_id)
     return StandardResponse(success=True, message="Feedback history retrieved.", data=records)
 
 
@@ -186,9 +236,10 @@ def get_user_feedback_history(user_id: str):
     response_model=StandardResponse[UserPreferenceProfile],
     summary="Retrieve user adaptive preference profile",
 )
-def get_user_preference_profile(user_id: str):
+def get_user_preference_profile(user_id: str, user: AuthUser = Depends(get_current_user)):
+    require_owner(user, user_id)
     """Return the learned preference profile for a user."""
-    profile = _feedback_repository.get_user_profile(user_id)
+    profile = _get_feedback_repository().get_user_profile(user_id)
     return StandardResponse(success=True, message="Preference profile retrieved.", data=profile)
 
 
@@ -201,11 +252,12 @@ def get_user_preference_profile(user_id: str):
     response_model=StandardResponse[AdaptedWorkoutPlan],
     summary="Adapt a workout plan based on user preferences",
 )
-def adapt_workout_plan(request: AdaptWorkoutRequest):
+def adapt_workout_plan(request: AdaptWorkoutRequest, user: Optional[AuthUser] = Depends(get_optional_user)):
     """Apply learned user preferences and safety substitutions to a workout plan."""
+    request.user_id = resolve_owner_id(user, request.user_id) or "guest"
     try:
-        user_profile = _feedback_repository.get_user_profile(request.user_id)
-        adapted_plan = _adaptive_engine.adapt_workout_plan(
+        user_profile = _get_feedback_repository().get_user_profile(request.user_id)
+        adapted_plan = _get_adaptive_engine().adapt_workout_plan(
             current_plan=request.workout_plan,
             user_profile=user_profile,
             user_level=request.workout_plan.fitness_level,
@@ -226,17 +278,19 @@ def adapt_workout_plan(request: AdaptWorkoutRequest):
     response_model=StandardResponse[NextSetRecommendation],
     summary="Evaluate live set performance and recommend next set",
 )
-def evaluate_set_progression(payload: SetPerformanceInput):
+def evaluate_set_progression(payload: SetPerformanceInput, user: Optional[AuthUser] = Depends(get_optional_user)):
     """Evaluate completed set strain feedback, return calibrated load/reps,
     and persist set progression log to Supabase.
     """
+    owner_id = resolve_owner_id(user, payload.user_id)
+    payload.user_id = owner_id or "guest"
     try:
-        result = _set_progression_engine.evaluate_set(payload)
+        result = _get_set_progression_engine().evaluate_set(payload)
 
         # Persist set progression log to Supabase set_progression_logs
         try:
             from app.core.database import get_supabase_client, is_supabase_configured
-            if is_supabase_configured():
+            if owner_id and is_supabase_configured():
                 client = get_supabase_client()
                 reg = str(payload.body_region or "upper").lower()
                 client.table("set_progression_logs").insert({
@@ -292,7 +346,7 @@ _HOME_TO_CV_KEY = {
 def list_home_exercises():
     """Return all exercises from the dedicated Home catalog mapped to Vision keys."""
     items = []
-    for ex in _home_exercise_loader.exercises:
+    for ex in _get_home_exercise_loader().exercises:
         cv_key = _HOME_TO_CV_KEY.get(ex.name_en.strip().lower(), ex.name_en.strip().lower().replace(" ", "_").replace("-", "_"))
         items.append({
             "id": ex.id,
@@ -309,7 +363,7 @@ def list_home_exercises():
             "level": ex.level,
             "importance_focus": ex.importance_focus,
             "cv_exercise_key": cv_key,
-            "video_url": resolve_exercise_video_url(ex.name_en, cv_key),
+            "video_url": getattr(ex, "video_url", "") or resolve_exercise_video_url(ex.name_en, cv_key),
         })
     return StandardResponse(
         success=True,
@@ -326,9 +380,9 @@ def list_home_exercises():
 def list_home_splits(days_per_week: Optional[int] = Query(default=None, ge=2, le=6)):
     """Return Home training splits, optionally filtered by training days per week."""
     splits = (
-        _home_split_loader.get_split_days(days_per_week)
+        _get_home_split_loader().get_split_days(days_per_week)
         if days_per_week is not None
-        else _home_split_loader.splits
+        else _get_home_split_loader().splits
     )
     data = [
         {
@@ -358,8 +412,10 @@ def list_home_splits(days_per_week: Optional[int] = Query(default=None, ge=2, le
     response_model=StandardResponse[list[dict]],
     summary="Retrieve saved recommendation plans for a user",
 )
-def get_user_saved_plans(user_id: str, limit: int = 10):
-    """Fetch the latest saved recommendation plans for a user from Supabase."""
+def get_user_saved_plans(user_id: str, limit: int = Query(10, ge=1, le=50),
+                         user: AuthUser = Depends(get_current_user)):
+    """Fetch the signed-in user's own saved recommendation plans."""
+    require_owner(user, user_id)
     try:
         from app.core.database import get_supabase_client, is_supabase_configured
         if not is_supabase_configured():
@@ -368,26 +424,16 @@ def get_user_saved_plans(user_id: str, limit: int = 10):
         res = (
             client.table("generated_plans")
             .select("id,user_id,plan_type,model_used,response_json,version,created_at")
+            .eq("user_id", user.id)
             .order("created_at", desc=True)
-            .limit(limit * 3)
+            .limit(limit)
             .execute()
         )
-        plans = []
-        for row in res.data or []:
-            rj = row.get("response_json") or {}
-            row_user = str(row.get("user_id") or "")
-            meta = rj.get("metadata") if isinstance(rj.get("metadata"), dict) else {}
-            assess = rj.get("assessment") if isinstance(rj.get("assessment"), dict) else {}
-            json_user = str(rj.get("user_id") or meta.get("user_id") or assess.get("user_id") or "")
-
-            if user_id in (row_user, json_user) or user_id == "all" or str(user_id) in str(rj):
-                plans.append(row)
-                if len(plans) >= limit:
-                    break
+        plans = res.data or []
         return StandardResponse(success=True, message=f"Found {len(plans)} saved plans.", data=plans)
     except Exception as err:
         logger.warning("Failed to fetch saved plans: %s", err)
-        return StandardResponse(success=False, message=str(err), data=[])
+        return StandardResponse(success=False, message="Failed to fetch saved plans.", data=[])
 
 
 # ---------------------------------------------------------------------------
@@ -399,10 +445,11 @@ def get_user_saved_plans(user_id: str, limit: int = 10):
     response_model=StandardResponse[ProgressionPrediction],
     summary="Predict workout progression using the ML model",
 )
-def ml_predict(payload: MLProgressionInput):
+def ml_predict(payload: MLProgressionInput, user: Optional[AuthUser] = Depends(get_optional_user)):
     """Run a single ML progression prediction for the provided session data."""
+    resolve_owner_id(user, payload.user_id)
     try:
-        prediction = _ml_service.predict(payload.model_dump())
+        prediction = _get_ml_service().predict(payload.model_dump())
         return StandardResponse(success=True, message="Prediction generated.", data=prediction)
     except ModelNotLoadedError as err:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(err)) from err
@@ -418,10 +465,10 @@ def ml_predict(payload: MLProgressionInput):
 def ml_model_status():
     """Return whether the ML progression model is loaded and its metadata."""
     try:
-        result = _ml_service.get_model_status()
+        result = _get_ml_service().get_model_status()
         return StandardResponse(success=True, message="Model status retrieved.", data=result)
     except Exception as err:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(err)) from err
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal server error.") from err
 
 
 @router.post(
@@ -429,13 +476,16 @@ def ml_model_status():
     response_model=StandardResponse[MLTrainingResponse],
     summary="Train or retrain the ML progression model",
 )
-def ml_train():
-    """Trigger training of the Random Forest progression model on the synthetic dataset."""
+def ml_train(user: AuthUser = Depends(get_current_user)):
+    """Retrain the ML model. Disabled unless ENABLE_ML_TRAINING=true."""
+    if not get_settings().ENABLE_ML_TRAINING:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="ML training is disabled on this deployment.")
     try:
-        result = _ml_service.train()
+        result = _get_ml_service().train()
         return StandardResponse(success=True, message="Model trained successfully.", data=result)
     except Exception as err:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(err)) from err
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal server error.") from err
 
 
 @router.get(
@@ -446,12 +496,12 @@ def ml_train():
 def ml_metrics():
     """Return cross-validation accuracy, F1, and classification metrics for the model."""
     try:
-        result = _ml_service.get_metrics()
+        result = _get_ml_service().get_metrics()
         return StandardResponse(success=True, message="Metrics retrieved.", data=result)
     except ModelNotLoadedError as err:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(err)) from err
     except Exception as err:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(err)) from err
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal server error.") from err
 
 
 @router.get(
@@ -462,12 +512,12 @@ def ml_metrics():
 def ml_feature_importance():
     """Return feature importance scores from the trained Random Forest model."""
     try:
-        result = _ml_service.get_feature_importance()
+        result = _get_ml_service().get_feature_importance()
         return StandardResponse(success=True, message="Feature importance retrieved.", data=result)
     except ModelNotLoadedError as err:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(err)) from err
     except Exception as err:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(err)) from err
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal server error.") from err
 
 
 # ---------------------------------------------------------------------------
@@ -479,10 +529,11 @@ def ml_feature_importance():
     response_model=StandardResponse[FoodReplacementResponse],
     summary="Find smart nutritional food replacement candidates",
 )
-def find_food_replacements(request: FoodReplacementRequest):
+def find_food_replacements(request: FoodReplacementRequest, user: Optional[AuthUser] = Depends(get_optional_user)):
     """Calculate nutritionally compatible food replacements for a given food item."""
+    resolve_owner_id(user, request.user_id)
     try:
-        result = _replacement_service.find_replacements(request)
+        result = _get_replacement_service().find_replacements(request)
         return StandardResponse(success=True, message="Replacement candidates found.", data=result)
     except FoodNotFoundError as err:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(err)) from err
@@ -500,10 +551,11 @@ def find_food_replacements(request: FoodReplacementRequest):
     response_model=StandardResponse[ApplyReplacementResponse],
     summary="Apply a chosen food replacement into a nutrition plan",
 )
-def apply_food_replacement(request: ApplyReplacementRequest):
+def apply_food_replacement(request: ApplyReplacementRequest, user: Optional[AuthUser] = Depends(get_optional_user)):
     """Apply a replacement food into the meal plan and recalculate all macro/budget totals."""
+    resolve_owner_id(user, getattr(request, 'user_id', None))
     try:
-        result = _replacement_service.apply_replacement(request)
+        result = _get_replacement_service().apply_replacement(request)
         return StandardResponse(success=True, message="Food replacement applied.", data=result)
     except FoodNotFoundError as err:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(err)) from err
@@ -514,3 +566,162 @@ def apply_food_replacement(request: ApplyReplacementRequest):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Applying food replacement failed: {err}",
         ) from err
+
+
+# ---------------------------------------------------------------------------
+# Unified workout report + history (Home Vision and Gym paths)
+# ---------------------------------------------------------------------------
+
+class WorkoutReportRequest(BaseModel):
+    """Post-workout report for either path.
+
+    Home: reps/form_score/mistakes from the Vision session.
+    Gym: completed/rpe/feedback from the generated schedule.
+    Optional ml_input (MLProgressionInput fields) adds an ML progression
+    prediction; without it a safety-first rule gives the next-session step.
+    """
+
+    user_id: Optional[str] = None
+    training_location: Literal["home", "gym"] = "home"
+    exercise_name: str = Field(default="workout", min_length=1, max_length=160)
+    exercise_id: Optional[int] = Field(default=None, ge=1)
+    body_region: Literal["upper", "lower"] = "upper"
+    sets_done: int = Field(default=1, ge=0, le=100)
+    reps_done: int = Field(default=0, ge=0, le=5000)
+    hold_seconds: float = Field(default=0, ge=0, le=86400)
+    form_score: Optional[float] = Field(default=None, ge=0, le=100)
+    mistakes: dict[str, Any] = Field(default_factory=dict)
+    coach_summary: Optional[dict[str, Any]] = None
+    completed: bool = True
+    rpe: Optional[float] = Field(default=None, ge=1, le=10)
+    weight_lifted_kg: float = Field(default=0, ge=0, le=1000)
+    difficulty: Literal["too_easy", "optimal", "hard", "failed"] = "optimal"
+    pain_discomfort: bool = False
+    liked_exercise: bool = True
+    duration_minutes: int = Field(default=15, ge=1, le=1440)
+    notes: Optional[str] = Field(default=None, max_length=2000)
+    ml_input: Optional[dict[str, Any]] = None
+    lang: Literal["ar", "en"] = "en"
+
+
+def _next_session_step(payload: WorkoutReportRequest) -> dict:
+    """Safety-first next-session adaptation (ML overrides when supplied)."""
+    if payload.pain_discomfort:
+        action, en, ar = "DELOAD", "Pain reported: deload and avoid this movement next session.", "تم الإبلاغ عن ألم: خفف الحمل وتجنب الحركة في الجلسة القادمة."
+    elif not payload.completed or (payload.rpe or 0) >= 9:
+        action, en, ar = "MAINTAIN", "Keep the same load and reps next session.", "حافظ على نفس الحمل والتكرارات في الجلسة القادمة."
+    elif (payload.form_score is not None and payload.form_score < 70):
+        action, en, ar = "MAINTAIN", "Keep the load and focus on form corrections.", "حافظ على الحمل وركز على تصحيح الأداء."
+    elif (payload.rpe or 7) <= 7:
+        action, en, ar = "INCREASE_REPS", "Add 1-2 reps per set next session.", "زود تكرار أو اتنين في كل مجموعة الجلسة القادمة."
+    else:
+        action, en, ar = "MAINTAIN", "Repeat this session to consolidate progress.", "كرر نفس الجلسة لتثبيت التقدم."
+    return {"action": action, "guidance_en": en, "guidance_ar": ar, "source": "safety_rules"}
+
+
+@router.post("/workout-report", response_model=StandardResponse[dict],
+             summary="Persist a Home Vision or Gym workout report and return a simple summary")
+def create_workout_report(payload: WorkoutReportRequest,
+                          user: Optional[AuthUser] = Depends(get_optional_user)):
+    owner_id = resolve_owner_id(user, payload.user_id)
+    label = payload.exercise_name.replace("_", " ").title()
+    metric = (f"{int(payload.hold_seconds)}s hold" if payload.hold_seconds
+              else f"{payload.sets_done} sets x {payload.reps_done} reps")
+    notes = payload.notes or (
+        f"{payload.training_location.title()} report: {metric}"
+        + (f" | Form Score: {payload.form_score:.1f}%" if payload.form_score is not None else "")
+        + (f" | RPE: {payload.rpe}" if payload.rpe is not None else "")
+    )
+    workout_result = save_workout(
+        name=f"{label} - {payload.training_location.title()}",
+        description=notes, duration_minutes=payload.duration_minutes, user_id=owner_id)
+    log_result = save_workout_log(
+        sets_done=max(1, payload.sets_done),
+        reps_done=payload.reps_done or int(payload.hold_seconds),
+        notes=notes, exercise_name=payload.exercise_name, user_id=owner_id)
+
+    feedback_result = None
+    if payload.training_location == "gym" and payload.exercise_id:
+        try:
+            feedback_result = _get_learner().process_feedback(WorkoutFeedbackInput(
+                user_id=owner_id or "guest", exercise_id=payload.exercise_id,
+                body_region=payload.body_region, weight_lifted=payload.weight_lifted_kg,
+                reps_done=max(1, payload.reps_done), sets_done=max(1, payload.sets_done),
+                rpe=payload.rpe or 7.0, difficulty=payload.difficulty,
+                pain_discomfort=payload.pain_discomfort,
+                liked_exercise=payload.liked_exercise, completed=payload.completed,
+            )).model_dump(mode="json")
+        except Exception as err:
+            logger.warning("Workout report feedback failed: %s", err)
+
+    next_session = _next_session_step(payload)
+    ml_prediction = None
+    if payload.ml_input:
+        try:
+            ml_prediction = _get_ml_service().predict(payload.ml_input).model_dump(mode="json")
+            if not payload.pain_discomfort:
+                next_session = {"action": ml_prediction.get("action"),
+                                "guidance_en": ml_prediction.get("explanation"),
+                                "guidance_ar": next_session["guidance_ar"],
+                                "source": "ml_progression"}
+        except Exception as err:
+            logger.warning("Workout report ML prediction failed: %s", err)
+
+    report = {
+        "training_location": payload.training_location,
+        "exercise_name": payload.exercise_name,
+        "metric": metric,
+        "form_score": payload.form_score,
+        "mistakes": payload.mistakes,
+        "coach_summary": payload.coach_summary,
+        "completed": payload.completed,
+        "rpe": payload.rpe,
+        "feedback": feedback_result,
+        "ml_prediction": ml_prediction,
+        "next_session": next_session,
+        "summary_en": f"{label}: {metric}." + (f" Form {payload.form_score:.0f}%." if payload.form_score is not None else ""),
+        "summary_ar": f"{label}: {metric}.",
+    }
+    plan_result = save_generated_plan(
+        plan_type=f"workout_report_{payload.training_location}",
+        model_used="FormaAI_WorkoutReport_v1",
+        response_json=report, version=1, user_id=owner_id,
+        training_location=payload.training_location)
+    report["persistence"] = {"workout": workout_result, "workout_log": log_result,
+                             "report": plan_result}
+    saved = bool(workout_result.get("saved") or log_result.get("saved") or plan_result.get("saved"))
+    return StandardResponse(success=saved, message="Workout report saved." if saved else "Workout report could not be saved.",
+                            data=report, error=None if saved else "persistence_failed")
+
+
+@router.get("/workout-history", response_model=StandardResponse[list[dict]],
+            summary="Own workout history across Home Vision and Gym paths")
+def workout_history(limit: int = Query(50, ge=1, le=200),
+                    user: AuthUser = Depends(get_current_user)):
+    """Merge own workouts, pose analyses, feedback and saved reports."""
+    from app.core.database import get_supabase_client, is_supabase_configured
+    if not is_supabase_configured():
+        return StandardResponse(success=False, message="Supabase is not configured.", data=[])
+    client = get_supabase_client()
+    items: list[dict] = []
+
+    def _rows(table: str, column: str, value: str) -> list[dict]:
+        try:
+            return (client.table(table).select("*").eq(column, value)
+                    .order("created_at", desc=True).limit(limit).execute().data or [])
+        except Exception as err:
+            logger.warning("History %s failed: %s", table, err)
+            return []
+
+    for row in _rows("workouts", "user_id", user.id):
+        items.append({"source": "workout", **row})
+    for row in _rows("pose_analysis", "user_uuid", user.id):
+        items.append({"source": "home_vision", **row})
+    for row in _rows("workout_feedback", "user_id", user.id):
+        items.append({"source": "gym_feedback", **row})
+    for row in _rows("generated_plans", "user_id", user.id):
+        if str(row.get("plan_type") or "").startswith("workout_report"):
+            items.append({"source": "workout_report", **row})
+    items.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    return StandardResponse(success=True, message=f"Found {len(items[:limit])} history items.",
+                            data=items[:limit])

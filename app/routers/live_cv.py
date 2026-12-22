@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import json
@@ -9,7 +10,11 @@ from typing import Optional
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, File, Form, Query, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
+
+from app.core.config import get_settings
+from app.core.security import AuthUser, get_optional_user, resolve_owner_id, websocket_user
 
 from app.models.schemas import StandardResponse
 from app.services.cv_engine import (
@@ -32,6 +37,18 @@ from app.services.persistence import save_pose_analysis, save_workout, save_work
 
 logger = logging.getLogger("live_cv")
 router = APIRouter()
+
+
+def downscale_frame(frame: np.ndarray) -> np.ndarray:
+    """Cap frame size for inference (memory/CPU on free-tier instances)."""
+    max_dim = max(160, get_settings().MAX_FRAME_DIMENSION)
+    height, width = frame.shape[:2]
+    longest = max(height, width)
+    if longest <= max_dim:
+        return frame
+    scale = max_dim / float(longest)
+    return cv2.resize(frame, (max(1, int(width * scale)), max(1, int(height * scale))),
+                      interpolation=cv2.INTER_AREA)
 
 
 class LiveWorkoutSession:
@@ -84,10 +101,16 @@ class LiveWorkoutSession:
             return None
         if "," in base64_str:
             base64_str = base64_str.split(",", 1)[1]
+        # Reject oversized frames before allocating decode buffers.
+        if len(base64_str) > get_settings().MAX_FRAME_BYTES * 4 // 3 + 1024:
+            return None
         try:
-            img_data = base64.b64decode(base64_str)
+            img_data = base64.b64decode(base64_str, validate=False)
+            if len(img_data) > get_settings().MAX_FRAME_BYTES:
+                return None
             nparr = np.frombuffer(img_data, np.uint8)
-            return cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+            frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+            return downscale_frame(frame) if frame is not None else None
         except (binascii.Error, ValueError, TypeError):
             return None
 
@@ -334,6 +357,8 @@ class LiveWorkoutSession:
                 if tip_str and tip_str not in result["tips"]:
                     result["tips"].append(tip_str)
 
+        if len(self.evals) > 500:
+            self.evals = self.evals[-500:]
         new_rep = self.analyzer._update_rep(
             self.rep_state,
             p_angle,
@@ -535,9 +560,13 @@ class ConnectionManager:
     def __init__(self):
         self.active_connections: list[WebSocket] = []
 
-    async def connect(self, websocket: WebSocket):
+    async def connect(self, websocket: WebSocket) -> bool:
+        if len(self.active_connections) >= max(1, get_settings().MAX_WS_CONNECTIONS):
+            await websocket.close(code=1013)  # try again later
+            return False
         await websocket.accept()
         self.active_connections.append(websocket)
+        return True
 
     def disconnect(self, websocket: WebSocket):
         if websocket in self.active_connections:
@@ -564,12 +593,22 @@ async def get_supported_exercises():
 
 
 @router.get("/info", summary="Real-Time WebSocket Guide & Supported Exercises")
-async def get_realtime_info():
+async def get_realtime_info(request: Request):
     """Documentation and contract for the real-time tracking WebSocket."""
+    settings = get_settings()
+    if settings.PUBLIC_BASE_URL:
+        base = settings.PUBLIC_BASE_URL.rstrip("/")
+    else:
+        base = str(request.base_url).rstrip("/")
+    ws_base = ("wss://" + base[len("https://"):]) if base.startswith("https://") else \
+        ("ws://" + base[len("http://"):]) if base.startswith("http://") else base
     return {
         "success": True,
         "protocol": "WebSocket",
-        "websocket_url": "ws://localhost:8000/api/v1/live/ws/track/{exercise_name}",
+        "websocket_url": f"{ws_base}/api/v1/live/ws/track/{{exercise_name}}",
+        "websocket_auth": "Authorization: Bearer <access_token> header, or ?access_token= for clients that cannot set headers. Guest demo allowed unless ALLOW_ANONYMOUS_DEMO=false.",
+        "max_frame_bytes": settings.MAX_FRAME_BYTES,
+        "max_frame_dimension": settings.MAX_FRAME_DIMENSION,
         "supported_exercises": _supported_exercises(),
         "video_urls": get_cv_video_map(),
         "exercises_endpoint": "/api/v1/live/exercises",
@@ -627,6 +666,7 @@ async def analyze_frame(
     include_overlay: bool = Form(False),
     user_id: Optional[str] = Form(None),
     lang: str = Form("en"),
+    user: Optional[AuthUser] = Depends(get_optional_user),
 ):
     """Analyze a single uploaded image and optionally return an annotated JPEG.
 
@@ -642,12 +682,16 @@ async def analyze_frame(
             data={"supported_exercises": _supported_exercises()},
         )
 
-    raw = await image.read()
+    raw = await image.read(get_settings().MAX_FRAME_BYTES + 1)
     if not raw:
         return StandardResponse(success=False, message="Empty image upload.", error="empty_image")
+    if len(raw) > get_settings().MAX_FRAME_BYTES:
+        return StandardResponse(success=False, message="Image exceeds the frame size limit.", error="frame_too_large")
 
     nparr = np.frombuffer(raw, np.uint8)
     frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    if frame is not None:
+        frame = downscale_frame(frame)
     if frame is None:
         return StandardResponse(
             success=False,
@@ -655,9 +699,9 @@ async def analyze_frame(
             error="invalid_image",
         )
 
-    session = LiveWorkoutSession(exercise, user_id=user_id, lang=lang)
+    session = LiveWorkoutSession(exercise, user_id=resolve_owner_id(user, user_id), lang=lang)
     try:
-        result = session.process_frame(frame)
+        result = await run_in_threadpool(session.process_frame, frame)
         if result.get("error"):
             return StandardResponse(success=False, message=result["error"], error=result["error"])
 
@@ -719,84 +763,119 @@ async def websocket_tracking(
     user_id: Optional[str] = Query(default=None),
     lang: str = Query(default="en"),
 ):
-    """WebSocket endpoint for real-time exercise tracking."""
+    """WebSocket endpoint for real-time exercise tracking.
+
+    Auth: Bearer header or ?access_token=. Guests may demo (claimed user_id
+    ignored) unless ALLOW_ANONYMOUS_DEMO=false. Inference runs in a thread
+    pool; while a frame is processing only the latest pending frame is kept
+    (stale frames are dropped instead of queueing up latency).
+    """
     exercise = parse_exercise_name(exercise_name)
-    await manager.connect(websocket)
+    try:
+        user = await run_in_threadpool(websocket_user, websocket)
+        owner_id = resolve_owner_id(user, user_id)
+    except HTTPException as exc:
+        await websocket.close(code=4401 if exc.status_code == 401 else 4403)
+        return
+
+    if not await manager.connect(websocket):
+        return
 
     if exercise is None:
-        await websocket.send_json(
-            {
-                "error": f"Unsupported exercise '{exercise_name}'",
-                "supported_exercises": _supported_exercises(),
-            }
-        )
+        await websocket.send_json({
+            "error": f"Unsupported exercise '{exercise_name}'",
+            "supported_exercises": _supported_exercises(),
+        })
         await websocket.close(code=1008)
         manager.disconnect(websocket)
         return
 
-    session = LiveWorkoutSession(exercise, user_id=user_id, lang=lang)
+    session = LiveWorkoutSession(exercise, user_id=owner_id, lang=lang)
+    settings = get_settings()
+    deadline = time.monotonic() + max(60, settings.MAX_WS_SESSION_SECONDS)
+    latest: dict[str, Optional[str]] = {"frame": None}
+    frame_ready = asyncio.Event()
+    disconnected = asyncio.Event()
 
-    try:
-        while True:
-            message = await websocket.receive()
-
-            if message["type"] == "websocket.disconnect":
-                raise WebSocketDisconnect(message.get("code", 1000))
-
-            frame_data = None
-            if message.get("text") is not None:
-                data = message["text"]
-                try:
-                    payload = json.loads(data)
-                    if isinstance(payload, dict):
-                        frame_data = payload.get("frame", "")
-                    else:
+    async def receiver() -> None:
+        try:
+            while True:
+                message = await websocket.receive()
+                if message["type"] == "websocket.disconnect":
+                    break
+                frame_data = None
+                if message.get("text") is not None:
+                    data = message["text"]
+                    if len(data) > settings.MAX_FRAME_BYTES * 2:
+                        await websocket.send_json({"error": "Frame too large"})
+                        continue
+                    try:
+                        payload = json.loads(data)
+                        if isinstance(payload, dict) and payload.get("type") == "ping":
+                            await websocket.send_json({"type": "pong"})
+                            continue
+                        frame_data = payload.get("frame", "") if isinstance(payload, dict) else data
+                    except json.JSONDecodeError:
                         frame_data = data
-                except json.JSONDecodeError:
-                    frame_data = data
-            elif message.get("bytes"):
-                frame_data = base64.b64encode(message["bytes"]).decode("ascii")
+                elif message.get("bytes"):
+                    if len(message["bytes"]) > settings.MAX_FRAME_BYTES:
+                        await websocket.send_json({"error": "Frame too large"})
+                        continue
+                    frame_data = base64.b64encode(message["bytes"]).decode("ascii")
+                if frame_data:
+                    latest["frame"] = frame_data  # drop stale pending frame
+                    frame_ready.set()
+        except Exception:
+            pass
+        finally:
+            disconnected.set()
+            frame_ready.set()
 
-            if not frame_data:
-                await websocket.send_json({"error": "Empty frame"})
-                continue
-
+    receiver_task = asyncio.create_task(receiver())
+    try:
+        while not disconnected.is_set():
+            if time.monotonic() > deadline or session.frames_processed >= settings.MAX_WS_FRAMES:
+                await websocket.send_json({"error": "Session limit reached; please reconnect."})
+                break
             try:
-                result = session.process_base64_frame(frame_data)
+                await asyncio.wait_for(frame_ready.wait(), timeout=30)
+            except asyncio.TimeoutError:
+                await websocket.send_json({"type": "ping"})
+                continue
+            frame_ready.clear()
+            frame_data, latest["frame"] = latest["frame"], None
+            if not frame_data:
+                continue
+            try:
+                result = await run_in_threadpool(session.process_base64_frame, frame_data)
             except Exception:
                 logger.exception("Frame processing failed")
-                await websocket.send_json(
-                    {"error": "Frame processing failed; the session is still active."}
-                )
-                continue
-
+                result = {"error": "Frame processing failed; the session is still active."}
+            if disconnected.is_set():
+                break
             await websocket.send_json(result)
-
     except WebSocketDisconnect:
-        logger.info(
-            "Client disconnected from %s after %s frames.",
-            exercise.value,
-            session.frames_processed,
-        )
+        logger.info("Client disconnected from %s after %s frames.",
+                    exercise.value, session.frames_processed)
     except Exception:
         logger.exception("WebSocket session ended unexpectedly")
     finally:
+        receiver_task.cancel()
         manager.disconnect(websocket)
         try:
-            persistence = session.persist()
+            persistence = await run_in_threadpool(session.persist)
             if persistence.get("saved"):
-                logger.info(
-                    "Saved live session: %s", persistence.get("pose_analysis", {}).get("id")
-                )
+                logger.info("Saved live session: %s", persistence.get("pose_analysis", {}).get("id"))
             elif persistence.get("partial"):
-                logger.warning(
-                    "Live session partially saved (%s/3): %s",
-                    persistence.get("saved_components"),
-                    persistence.get("warnings"),
-                )
+                logger.warning("Live session partially saved (%s/3): %s",
+                               persistence.get("saved_components"), persistence.get("warnings"))
             else:
                 logger.info("Live session not saved: %s", persistence.get("reason"))
         except Exception:
             logger.exception("Failed to persist live session")
         finally:
             session.close()
+            try:
+                await websocket.close()
+            except Exception:
+                pass

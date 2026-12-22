@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from app.core.security import AuthUser, get_current_user
 from app.main import app
 
 client = TestClient(app)
@@ -235,20 +236,20 @@ class AssistantEndpointTests(unittest.TestCase):
         self.assertIn("could not be saved", body["message"])
         self.assertEqual(body["error"], "offline")
 
-    def test_history_requires_supabase_configuration(self) -> None:
-        with patch(
-            "app.routers.ai_assistant.is_supabase_configured", return_value=False
-        ):
-            response = client.get("/api/v1/ai/history")
-        body = response.json()
-        self.assertFalse(body["success"])
-        self.assertEqual(body["error"], "not_configured")
+    def test_history_requires_authentication(self) -> None:
+        # Personal history fails closed without a token.
+        response = client.get("/api/v1/ai/history")
+        self.assertIn(response.status_code, (401, 503))
 
 
 class AuthEndpointTests(unittest.TestCase):
+    def tearDown(self) -> None:
+        app.dependency_overrides.pop(get_current_user, None)
+
     def test_onboarding_persists_profile(self) -> None:
         profile_id = str(uuid.uuid4())
-        with patch(
+        app.dependency_overrides[get_current_user] = lambda: AuthUser(id=profile_id)
+        with patch("app.routers.auth.is_supabase_configured", return_value=True), patch(
             "app.routers.auth.save_profile",
             return_value={"saved": True, "id": profile_id, "warning": None},
         ) as save_profile:
@@ -279,7 +280,9 @@ class AuthEndpointTests(unittest.TestCase):
         self.assertEqual(kwargs["goal"], "build muscle")
 
     def test_onboarding_failure_is_reported(self) -> None:
-        with patch(
+        app.dependency_overrides[get_current_user] = lambda: AuthUser(
+            id="22222222-2222-2222-2222-222222222222")
+        with patch("app.routers.auth.is_supabase_configured", return_value=True), patch(
             "app.routers.auth.save_profile",
             return_value={"saved": False, "id": None, "warning": "db down"},
         ):
@@ -298,7 +301,7 @@ class AuthEndpointTests(unittest.TestCase):
 
         body = response.json()
         self.assertFalse(body["success"])
-        self.assertEqual(body["error"], "db down")
+        self.assertEqual(body["error"], "persistence_failed")
 
     def test_signup_without_credentials_is_not_faked(self) -> None:
         response = client.post("/api/v1/auth/signup")

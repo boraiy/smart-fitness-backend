@@ -1,0 +1,23 @@
+.git
+.env
+.env.*
+!.env.example
+venv
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+temp_videos
+tests
+artifacts
+Defense_Screenshots
+presentation_assets
+models_rec
+RecommentionsystemOfthe gym
+ai_engine_rec
+data/synthetic_training_data.csv
+*.docx
+*.pdf
+*.bat
+ws_test_client.py
+generate_pdf.py

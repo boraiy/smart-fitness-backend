@@ -5,9 +5,10 @@ import os
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, UploadFile
 
 from app.core.config import get_settings
+from app.core.security import AuthUser, get_current_user, get_optional_user, resolve_owner_id
 from app.core.database import get_supabase_client, is_supabase_configured
 from app.models.schemas import StandardResponse, WorkoutLog
 from app.services.cv_engine import parse_exercise_name
@@ -24,7 +25,7 @@ ALLOWED_VIDEO_EXTENSIONS = {
 
 def _db_failure(message: str, error: object) -> StandardResponse:
     logger.error("%s: %s", message, error)
-    return StandardResponse(success=False, message=message, error=str(error))
+    return StandardResponse(success=False, message=message, error="database_error")
 
 
 @router.post("/analyze-video", response_model=StandardResponse[dict])
@@ -32,8 +33,9 @@ async def upload_and_analyze_video(
     background_tasks: BackgroundTasks,
     video: UploadFile = File(...),
     exercise_type: str = Form("BICEP_CURL"),
-    user_id: Optional[int] = Form(None),
+    user_id: Optional[str] = Form(None),
     lang: str = Form("en"),
+    user: Optional[AuthUser] = Depends(get_optional_user),
 ):
     """Receive a video and process it in the background.
 
@@ -103,7 +105,7 @@ async def upload_and_analyze_video(
         process_video_background,
         stored_name,
         exercise.name,
-        user_id,
+        resolve_owner_id(user, user_id),
         analysis_id,
         lang,
     )
@@ -123,21 +125,24 @@ async def upload_and_analyze_video(
 
 
 @router.post("/log", response_model=StandardResponse[dict])
-async def log_workout(log: WorkoutLog):
+async def log_workout(log: WorkoutLog, user: Optional[AuthUser] = Depends(get_optional_user)):
     """Persist a manual workout into workout_logs and workouts."""
     notes = log.notes or (
         f"Manual log: {log.completed_sets} sets x {log.completed_reps} reps"
     )
+    owner_id = resolve_owner_id(user, log.user_id)
     log_result = save_workout_log(
         sets_done=log.completed_sets,
         reps_done=log.completed_reps,
         notes=notes,
         exercise_name=log.workout_id,
+        user_id=owner_id,
     )
     workout_result = save_workout(
         name=log.workout_id.replace("_", " ").title(),
         description=notes,
-        duration_minutes=15,
+        duration_minutes=log.duration_minutes or 15,
+        user_id=owner_id,
     )
 
     data = {
@@ -172,7 +177,8 @@ async def log_workout(log: WorkoutLog):
 async def list_workouts(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    user_id: Optional[str] = Query(None, description="Filter by profile UUID"),
+    user_id: Optional[str] = Query(None, description="Must match the access token"),
+    user: AuthUser = Depends(get_current_user),
 ):
     if not is_supabase_configured():
         return StandardResponse(success=False, message="Supabase is not configured.", error="not_configured")
@@ -184,8 +190,7 @@ async def list_workouts(
             .order("created_at", desc=True)
             .range(offset, offset + limit - 1)
         )
-        if user_id:
-            query = query.eq("user_id", user_id)
+        query = query.eq("user_id", resolve_owner_id(user, user_id))
         rows = query.execute().data or []
         return StandardResponse(success=True, message="Workouts retrieved.", data=rows)
     except Exception as error:
@@ -196,7 +201,8 @@ async def list_workouts(
 async def list_workout_logs(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    user_id: Optional[int] = Query(None),
+    user_id: Optional[str] = Query(None),
+    user: AuthUser = Depends(get_current_user),
 ):
     if not is_supabase_configured():
         return StandardResponse(success=False, message="Supabase is not configured.", error="not_configured")
@@ -208,8 +214,7 @@ async def list_workout_logs(
             .order("id", desc=True)
             .range(offset, offset + limit - 1)
         )
-        if user_id is not None:
-            query = query.eq("user_id", user_id)
+        query = query.eq("user_uuid", resolve_owner_id(user, user_id))
         rows = query.execute().data or []
         return StandardResponse(success=True, message="Workout logs retrieved.", data=rows)
     except Exception as error:
@@ -223,6 +228,7 @@ async def list_pose_analysis(
     exercise_name: Optional[str] = Query(None),
     source_filename: Optional[str] = Query(None),
     analysis_id: Optional[str] = Query(None),
+    user: AuthUser = Depends(get_current_user),
 ):
     if not is_supabase_configured():
         return StandardResponse(success=False, message="Supabase is not configured.", error="not_configured")
@@ -233,7 +239,7 @@ async def list_pose_analysis(
             .select("*")
             .order("id", desc=True)
             .range(offset, offset + limit - 1)
-        )
+        ).eq("user_uuid", user.id)
         if exercise_name:
             query = query.eq("exercise_name", exercise_name)
         if source_filename:
@@ -250,7 +256,7 @@ async def list_pose_analysis(
 
 
 @router.get("/pose-analysis/latest", response_model=StandardResponse[dict])
-async def latest_pose_analysis():
+async def latest_pose_analysis(user: AuthUser = Depends(get_current_user)):
     if not is_supabase_configured():
         return StandardResponse(success=False, message="Supabase is not configured.", error="not_configured")
     try:
@@ -258,6 +264,7 @@ async def latest_pose_analysis():
             get_supabase_client()
             .table("pose_analysis")
             .select("*")
+            .eq("user_uuid", user.id)
             .order("id", desc=True)
             .limit(1)
             .execute()
@@ -274,7 +281,7 @@ async def latest_pose_analysis():
 
 
 @router.get("/pose-analysis/{analysis_id}", response_model=StandardResponse[dict])
-async def get_pose_analysis(analysis_id: int):
+async def get_pose_analysis(analysis_id: int, user: AuthUser = Depends(get_current_user)):
     if not is_supabase_configured():
         return StandardResponse(success=False, message="Supabase is not configured.", error="not_configured")
     try:
@@ -283,6 +290,7 @@ async def get_pose_analysis(analysis_id: int):
             .table("pose_analysis")
             .select("*")
             .eq("id", analysis_id)
+            .eq("user_uuid", user.id)
             .limit(1)
             .execute()
             .data
@@ -300,7 +308,7 @@ async def get_pose_analysis(analysis_id: int):
 
 
 @router.get("/{workout_id}", response_model=StandardResponse[dict])
-async def get_workout(workout_id: str):
+async def get_workout(workout_id: str, user: AuthUser = Depends(get_current_user)):
     if not is_supabase_configured():
         return StandardResponse(success=False, message="Supabase is not configured.", error="not_configured")
     try:
@@ -315,6 +323,7 @@ async def get_workout(workout_id: str):
             .table("workouts")
             .select("*")
             .eq("id", workout_id)
+            .eq("user_id", user.id)
             .limit(1)
             .execute()
             .data

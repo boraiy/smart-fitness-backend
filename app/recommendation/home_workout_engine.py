@@ -101,6 +101,7 @@ class HomeExerciseRecord:
     level: str
     source_org: str
     importance_focus: str
+    video_url: str = ""
 
 
 @dataclass(frozen=True)
@@ -170,6 +171,7 @@ class HomeExerciseDataLoader:
                         level=row.get("level", "All Levels").strip(),
                         source_org=row.get("source_org", "ACE / NASM").strip(),
                         importance_focus=row.get("importance_focus", "").strip(),
+                        video_url=(row.get("video_url") or "").strip(),
                     )
                 )
         return records

@@ -116,6 +116,9 @@ def save_pose_analysis(
     integer_user = _as_int(user_id)
     if integer_user is not None:
         base["user_id"] = integer_user
+    uuid_user = _as_uuid(user_id)
+    if uuid_user:
+        base["user_uuid"] = uuid_user
 
     extended_v1 = dict(base)
     extended_v1.update(
@@ -259,6 +262,9 @@ def save_workout_log(
     integer_user = _as_int(user_id)
     if integer_user is not None:
         payload["user_id"] = integer_user
+    uuid_user = _as_uuid(user_id)
+    if uuid_user:
+        payload["user_uuid"] = uuid_user
     resolved_exercise = _as_int(exercise_id)
     if resolved_exercise is None:
         resolved_exercise = _lookup_exercise_id(exercise_name)
@@ -268,6 +274,12 @@ def save_workout_log(
     try:
         return _insert("workout_logs", payload)
     except Exception as error:
+        if "user_uuid" in payload and _is_missing_column(error):
+            stripped = {k: v for k, v in payload.items() if k != "user_uuid"}
+            try:
+                return _insert("workout_logs", stripped)
+            except Exception as stripped_error:
+                return _failed("workout_logs", stripped_error)
         return _failed("workout_logs", error)
 
 
@@ -277,7 +289,7 @@ def save_nutrition_plan(
     protein_target: int,
     carbs_target: int,
     fat_target: int,
-    user_id: Optional[int] = None,
+    user_id: Optional[Any] = None,
 ) -> dict:
     payload = {
         "daily_calories": int(daily_calories),
@@ -288,9 +300,18 @@ def save_nutrition_plan(
     integer_user = _as_int(user_id)
     if integer_user is not None:
         payload["user_id"] = integer_user
+    uuid_user = _as_uuid(user_id)
+    if uuid_user:
+        payload["user_uuid"] = uuid_user
     try:
         return _insert("nutrition_plans", payload)
     except Exception as error:
+        if "user_uuid" in payload and _is_missing_column(error):
+            stripped = {k: v for k, v in payload.items() if k != "user_uuid"}
+            try:
+                return _insert("nutrition_plans", stripped)
+            except Exception as stripped_error:
+                return _failed("nutrition_plans", stripped_error)
         return _failed("nutrition_plans", error)
 
 
@@ -424,6 +445,7 @@ def save_profile(
         "daily_calories": round(float(daily_calories), 2),
     }
     payload = dict(base_payload)
+    payload["onboarding_completed"] = True
     if training_location in ("gym", "home"):
         payload["training_location"] = training_location
     if isinstance(training_days, int) and 2 <= training_days <= 6:
@@ -462,7 +484,7 @@ def save_profile(
                     "id": row.get("id"),
                     "row": row,
                     "warning": (
-                        "profiles.training_location/training_days columns missing; "
+                        "profiles training/onboarding columns missing; run "
                         "run supabase_v2_rec_cv_migration.sql."
                     ),
                 }
@@ -485,3 +507,55 @@ def fetch_profile(profile_id: str) -> dict:
         return {"found": row is not None, "row": row, "warning": None}
     except Exception as error:
         return {"found": False, "row": None, "warning": str(error)}
+
+
+_PROFILE_FIELDS = {
+    "full_name", "age", "weight_kg", "height_cm", "activity_level", "goal",
+    "health_issues", "bmr", "bmi", "daily_calories", "training_location",
+    "training_days", "onboarding_completed",
+}
+
+
+def update_profile_fields(profile_id: str, fields: dict) -> dict:
+    """Partial profile update for the authenticated owner only (caller checks)."""
+    resolved = _as_uuid(profile_id)
+    if not resolved:
+        return {"saved": False, "table": "profiles", "id": None, "row": None,
+                "warning": "Invalid profile id."}
+    payload = {k: v for k, v in fields.items() if k in _PROFILE_FIELDS and v is not None}
+    if not payload:
+        return {"saved": False, "table": "profiles", "id": resolved, "row": None,
+                "warning": "No updatable fields supplied."}
+    if payload.get("training_location") not in (None, "gym", "home"):
+        return {"saved": False, "table": "profiles", "id": resolved, "row": None,
+                "warning": "training_location must be 'gym' or 'home'."}
+    try:
+        response = (
+            get_supabase_client().table("profiles")
+            .update(payload).eq("id", resolved).execute()
+        )
+        rows = response.data or []
+        if not rows:
+            return {"saved": False, "table": "profiles", "id": resolved, "row": None,
+                    "warning": "Profile not found; complete onboarding first."}
+        return {"saved": True, "table": "profiles", "id": resolved,
+                "row": rows[0], "warning": None}
+    except Exception as error:
+        if _is_missing_column(error):
+            stripped = {k: v for k, v in payload.items()
+                        if k not in ("training_location", "training_days",
+                                     "onboarding_completed")}
+            if stripped:
+                try:
+                    response = (
+                        get_supabase_client().table("profiles")
+                        .update(stripped).eq("id", resolved).execute()
+                    )
+                    rows = response.data or []
+                    return {"saved": bool(rows), "table": "profiles", "id": resolved,
+                            "row": rows[0] if rows else None,
+                            "warning": "profiles training/onboarding columns missing; "
+                                       "run supabase_v3_security_profile_migration.sql."}
+                except Exception as second_error:
+                    return _failed("profiles", second_error)
+        return _failed("profiles", error)

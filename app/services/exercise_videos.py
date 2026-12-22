@@ -35,7 +35,7 @@ FAMILY_VIDEO_IDS: dict[str, str] = {
     "chest_press_machine": "Qu7-ceCvq7w",
     "pec_deck": "a9vQ_hwIksU",
     "one_arm_row": "i9BJwVCK5VQ",
-    "db_pullover": "JdzaVp3zEAM",
+    "db_pullover": "ZhPOEQJRzBU",  # replaced 2026-12-23: previous id returned oEmbed 403
     "lat_pulldown": "bNmvKpJSWKM",
     "seated_cable_row": "vwHG9Jfu4sw",
     "tbar_row": "Nm3M-4fmprk",
@@ -177,8 +177,12 @@ def get_cv_video_map() -> dict[str, str]:
 def resolve_exercise_video_url(
     exercise_name: Optional[str] = None,
     cv_key: Optional[str] = None,
-) -> str:
-    """Resolve a verified YouTube tutorial URL for any Gym, Home, Warm-up, or CV exercise."""
+) -> Optional[str]:
+    """Resolve a verified YouTube tutorial URL, or None when unknown.
+
+    Unknown exercises deliberately return None instead of a misleading
+    fallback video (previously every unknown exercise got the squat video).
+    """
     norm_cv = _norm_key(cv_key)
     if norm_cv:
         canonical = _CV_ALIASES.get(norm_cv, norm_cv)
@@ -204,4 +208,4 @@ def resolve_exercise_video_url(
         if "press" in text:
             return f"{_YT_BASE}{ALL_VIDEO_IDS['flat_db_press']}"
 
-    return f"{_YT_BASE}{ALL_VIDEO_IDS['squat']}"
+    return None

@@ -117,12 +117,11 @@ class SupabaseLiveIntegrationTests(unittest.TestCase):
         else:
             self.assertIn("extended columns are missing", pose_result["warning"])
 
+        # Personal API reads require the owner's token (fail closed).
         api_pose = client.get(
             f"/api/v1/workouts/pose-analysis/{pose_result['id']}"
         )
-        self.assertEqual(api_pose.status_code, 200)
-        self.assertTrue(api_pose.json()["success"])
-        self.assertEqual(api_pose.json()["data"]["id"], pose_result["id"])
+        self.assertIn(api_pose.status_code, (401, 503))
 
         workout_result = save_workout(
             name=f"Integration Test {self.tag}",
@@ -143,9 +142,7 @@ class SupabaseLiveIntegrationTests(unittest.TestCase):
         self.assertEqual(workout_rows[0]["name"], f"Integration Test {self.tag}")
 
         api_workout = client.get(f"/api/v1/workouts/{workout_result['id']}")
-        self.assertEqual(api_workout.status_code, 200)
-        self.assertTrue(api_workout.json()["success"])
-        self.assertEqual(api_workout.json()["data"]["id"], workout_result["id"])
+        self.assertIn(api_workout.status_code, (401, 503))
 
         log_result = save_workout_log(
             sets_done=3,
@@ -197,9 +194,12 @@ class SupabaseLiveIntegrationTests(unittest.TestCase):
         pose = persisted["pose_analysis"]
         self.assertTrue(pose["saved"], pose.get("warning"))
         self.remember("pose_analysis", pose["id"])
-        pose_row = client.get(
-            f"/api/v1/workouts/pose-analysis/{pose['id']}"
-        ).json()["data"]
+        pose_rows = (
+            self.client.table("pose_analysis").select("*")
+            .eq("id", pose["id"]).execute().data or []
+        )
+        self.assertEqual(len(pose_rows), 1)
+        pose_row = pose_rows[0]
         self.assertEqual(pose_row["exercise_name"], "bicep_curl")
         self.assertEqual(pose_row["score"], 88)
         if self._has_extended_pose_columns():
@@ -211,7 +211,10 @@ class SupabaseLiveIntegrationTests(unittest.TestCase):
         workout = persisted["workout"]
         self.assertTrue(workout["saved"], workout.get("warning"))
         self.remember("workouts", workout["id"])
-        workout_row = client.get(f"/api/v1/workouts/{workout['id']}").json()["data"]
+        workout_row = (
+            self.client.table("workouts").select("*")
+            .eq("id", workout["id"]).execute().data or [{}]
+        )[0]
         self.assertIn("Live CV", workout_row["name"])
 
         log = persisted["workout_log"]

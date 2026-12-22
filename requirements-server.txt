@@ -1,0 +1,28 @@
+# Pinned Linux/server dependencies (Python 3.12). Desktop audio stack
+# (pyttsx3/sounddevice/soundfile) is intentionally excluded: voice cues are
+# played on the mobile device, never on the server.
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+supabase==2.34.3
+python-dotenv==1.2.4
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-multipart==0.0.37
+PyJWT[crypto]==2.15.1
+
+# CV (headless OpenCV for servers/containers)
+mediapipe==0.10.35
+opencv-python-headless==5.1.0.95
+fastdtw==0.3.4
+scipy==1.18.1
+websockets==15.0.1
+
+# Recommendation / ML (scikit-learn matches the trained model metadata)
+scikit-learn==1.9.1
+joblib==1.6.0
+pandas==3.1.2
+numpy==2.5.5
+
+# Chatbot (optional at runtime: set GROQ_API_KEY or GEMINI_API_KEY)
+groq==1.7.0
+google-genai==3.12.0

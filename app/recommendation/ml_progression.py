@@ -151,8 +151,29 @@ class MLProgressionService:
 
     @property
     def is_model_available(self) -> bool:
-        """Check if model pipeline is loaded and ready for inference."""
+        """True when the model is loaded or its artifact exists on disk.
+
+        Checking the file avoids loading the ~46 MB joblib artifact just to
+        answer a health/status request on a 512 MB instance.
+        """
+        return self.model is not None or self.model_path.is_file()
+
+    @property
+    def is_model_loaded(self) -> bool:
         return self.model is not None
+
+    def ensure_loaded(self) -> bool:
+        if self.model is None:
+            return self.load_model()
+        return True
+
+    def _load_metadata_only(self) -> None:
+        if self.metadata is None and self.metadata_path.is_file():
+            try:
+                with open(self.metadata_path, mode="r", encoding="utf-8") as f:
+                    self.metadata = json.load(f)
+            except Exception:
+                self.metadata = None
 
     def load_model(self) -> bool:
         """Attempt to load saved model artifacts from disk without crashing if missing."""
@@ -411,6 +432,7 @@ class MLProgressionService:
         else:
             raise InvalidFeatureDataError(f"Unsupported input type for prediction: {type(input_data)}")
 
+        self.ensure_loaded()
         # 1. Authoritative Safety Check (Phase 4 Priority)
         # Pain, discomfort, or safety-blocked exercises must NEVER trigger load or rep progression.
         pain = bool(data.get("pain", False))
@@ -674,6 +696,7 @@ class MLProgressionService:
 
     def get_model_status(self) -> MLModelStatusResponse:
         """Return model metadata, availability, and training summary."""
+        self._load_metadata_only()
         if not self.is_model_available or not self.metadata:
             return MLModelStatusResponse(
                 model_available=False,
@@ -697,6 +720,7 @@ class MLProgressionService:
 
     def get_metrics(self) -> MLMetricsResponse:
         """Return held-out test evaluation metrics, confusion matrix, and per-class reports."""
+        self._load_metadata_only()
         if not self.metadata or "evaluation_metrics" not in self.metadata:
             raise ModelNotLoadedError("Model metadata or evaluation metrics not loaded. Train model first.")
 
@@ -733,3 +757,8 @@ class MLProgressionService:
             total_features=len(self.feature_importances),
             features=top_items,
         )
+
+
+# Backwards-compatible aliases (router/API surface names)
+MLProgressionService.train = MLProgressionService.train_model  # type: ignore[attr-defined]
+MLProgressionService.get_feature_importance = MLProgressionService.get_feature_importances  # type: ignore[attr-defined]

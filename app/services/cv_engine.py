@@ -29,16 +29,19 @@ from typing import Any, Optional
 
 import cv2
 import numpy as np
-from fastdtw import fastdtw
-from scipy.spatial.distance import euclidean
 
-import mediapipe as mp
-from mediapipe.tasks.python import BaseOptions
-from mediapipe.tasks.python.vision import (
-    PoseLandmarker,
-    PoseLandmarkerOptions,
-    RunningMode,
-)
+# MediaPipe / FastDTW / SciPy are imported lazily on first inference so that
+# importing this module (health, exercise catalog) stays light on 512 MB
+# free-tier instances. They are only needed when a frame is analyzed.
+_mp = None
+
+
+def _load_mediapipe():
+    global _mp
+    if _mp is None:
+        import mediapipe as mp
+        _mp = mp
+    return _mp
 
 # ---------------------------------------------------------------------------
 logging.basicConfig(
@@ -125,8 +128,8 @@ def _ensure_model() -> str:
         urllib.request.urlretrieve(_MODEL_URL, str(_MODEL_PATH))
         print("    [OK] Done.\n")
     except Exception as e:
-        print(f"    [ERROR] {e}")
-        sys.exit(1)
+        # Never kill the whole API process because the pose model is missing.
+        raise RuntimeError(f"Pose landmarker model unavailable: {e}") from e
     return str(_MODEL_PATH)
 
 
@@ -880,9 +883,12 @@ def get_exercise_metadata() -> list[dict[str, str]]:
     for item in EXERCISE_CATALOG:
         entry = dict(item)
         entry["video_url"] = resolve_exercise_video_url(
-            exercise_name=entry.get("name_en"),
-            cv_key=entry.get("key"),
+            exercise_name=entry.get("name"),
+            cv_key=entry.get("id"),
         )
+        # Vision tracking is Home-only; Gym mode is schedule/plan only.
+        entry["training_location"] = "home"
+        entry["vision_scope"] = "home_only"
         items.append(entry)
     return items
 
@@ -1520,7 +1526,7 @@ class PoseAnalyzer:
         self.dtw_threshold = dtw_threshold
         self.lang = lang
         self._last_ts_ms = -1
-        self._landmarker: Optional[PoseLandmarker] = None
+        self._landmarker = None
         self.audio = AudioFeedback(enabled=enable_audio, lang=lang)
 
     def set_language(self, lang: str):
@@ -1548,8 +1554,14 @@ class PoseAnalyzer:
         }
 
     # ------------------------------------------------------------------
-    def _get_landmarker(self) -> PoseLandmarker:
+    def _get_landmarker(self):
         if self._landmarker is None:
+            from mediapipe.tasks.python import BaseOptions
+            from mediapipe.tasks.python.vision import (
+                PoseLandmarker,
+                PoseLandmarkerOptions,
+                RunningMode,
+            )
             opts = PoseLandmarkerOptions(
                 base_options=BaseOptions(model_asset_path=_ensure_model()),
                 running_mode=RunningMode.VIDEO,
@@ -1581,6 +1593,7 @@ class PoseAnalyzer:
 
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         try:
+            mp = _load_mediapipe()
             result = self._get_landmarker().detect_for_video(
                 mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts_ms
             )
@@ -2374,6 +2387,8 @@ class PoseAnalyzer:
         r_rel = ref - ref[0]
 
         # Step 3: Align (FastDTW dynamic time warping)
+        from fastdtw import fastdtw
+        from scipy.spatial.distance import euclidean
         dist, path = fastdtw(u_rel, r_rel, dist=euclidean)
         path_len = max(len(path), 1)
 
@@ -3298,7 +3313,19 @@ def generate_synthetic_reference(ex: ExerciseType, n: int = 60) -> np.ndarray:
 _REFERENCES_DIR = Path(__file__).parent / "references"
 
 
+_REFERENCE_CACHE: dict = {}
+
+
 def get_exercise_reference(exercise_type: ExerciseType) -> np.ndarray:
+    cached = _REFERENCE_CACHE.get(exercise_type)
+    if cached is not None:
+        return cached
+    result = _load_exercise_reference(exercise_type)
+    _REFERENCE_CACHE[exercise_type] = result
+    return result
+
+
+def _load_exercise_reference(exercise_type: ExerciseType) -> np.ndarray:
     """Retrieve DTW reference template from .npy file or generate synthetic fallback."""
     synth = generate_synthetic_reference(exercise_type)
     expected_dim = synth.shape[1]

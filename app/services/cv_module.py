@@ -12,7 +12,7 @@ logger = logging.getLogger("cv_module")
 def process_video_background(
     video_filename: str,
     exercise_name: str = "BICEP_CURL",
-    user_id: Optional[int] = None,
+    user_id: Optional[str] = None,
     analysis_id: Optional[str] = None,
     lang: str = "en",
 ):
@@ -123,6 +123,7 @@ def process_video_background(
                 name=f"{ex_type.value.replace('_', ' ').title()} - Video Analysis",
                 description=notes,
                 duration_minutes=1,
+                user_id=user_id,
             )
             log_result = save_workout_log(
                 sets_done=1,

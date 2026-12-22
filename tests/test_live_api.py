@@ -66,11 +66,16 @@ class AnalyzeFrameEndpointTests(unittest.TestCase):
         )
         self.assertIsNotNone(annotated)
         assert annotated is not None
+        # Frames are downscaled to MAX_FRAME_DIMENSION for free-tier inference;
+        # the overlay matches the analyzed (downscaled) frame size.
         self.assertEqual(
-            annotated.shape[:2], (self.frame.shape[0], self.frame.shape[1])
+            annotated.shape[:2], (data["frame_height"], data["frame_width"])
         )
+        self.assertLessEqual(max(annotated.shape[:2]), 640)
+        resized = cv2.resize(
+            self.frame, (annotated.shape[1], annotated.shape[0]))
         difference = np.abs(
-            annotated.astype(np.int16) - self.frame.astype(np.int16)
+            annotated.astype(np.int16) - resized.astype(np.int16)
         ).mean()
         self.assertGreater(difference, 0.5, "overlay did not change the image")
 

@@ -14,16 +14,29 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from app.chatbot.chatbot_engine import default_chatbot_engine
 from app.core.database import get_supabase_client, is_supabase_configured
+from app.core.security import AuthUser, get_current_user, get_optional_user, resolve_owner_id
 from app.models.schemas import StandardResponse
 from app.services.persistence import save_ai_interaction
 
 logger = logging.getLogger("ai_assistant")
 router = APIRouter()
+
+_engine = None
+_session_owners: dict[str, str] = {}
+
+
+def _chatbot_engine():
+    """Lazy singleton: importing this router must not build the chatbot."""
+    global _engine
+    if _engine is None:
+        from app.chatbot.chatbot_engine import ChatbotEngine
+        _engine = ChatbotEngine()
+    return _engine
 
 
 # ---------------------------------------------------------------------------
@@ -55,7 +68,8 @@ class ChatClearRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 @router.post("/chat", response_model=StandardResponse[dict])
-async def chat_with_assistant(request: ChatRequest):
+async def chat_with_assistant(request: ChatRequest,
+                              user: Optional[AuthUser] = Depends(get_optional_user)):
     """Smart Adaptive Gym Chatbot — Arabic / English multilingual AI coach.
 
     Capabilities:
@@ -67,19 +81,26 @@ async def chat_with_assistant(request: ChatRequest):
     - Strict domain guardrails — refuses off-topic questions.
     - Conversation memory per session (last 20 turns).
     """
+    owner_id = resolve_owner_id(user, request.user_id)
+    if request.session_id and request.session_id in _session_owners:
+        if _session_owners[request.session_id] != (owner_id or "guest"):
+            raise HTTPException(status_code=403, detail="This chat session belongs to another user.")
     try:
-        result = default_chatbot_engine.process_message(
+        result = await run_in_threadpool(
+            _chatbot_engine().process_message,
             message=request.query,
             session_id=request.session_id,
             user_profile=request.user_profile,
         )
-    except Exception as exc:
-        logger.exception("Chatbot engine error: %s", exc)
+    except Exception:
+        logger.exception("Chatbot engine error")
         return StandardResponse(
             success=False,
             message="Chatbot engine encountered an unexpected error.",
-            error=str(exc),
+            error="chatbot_failed",
         )
+    if result.get("session_id"):
+        _session_owners[result["session_id"]] = owner_id or "guest"
 
     response_text = result.get("response", "")
     session_id = result.get("session_id")
@@ -90,7 +111,7 @@ async def chat_with_assistant(request: ChatRequest):
         question=request.query,
         response=response_text,
         interaction_type=f"chatbot_{engine_used}",
-        user_id=request.user_id,
+        user_id=owner_id,
     )
 
     if saved.get("saved"):
@@ -120,9 +141,14 @@ async def chat_with_assistant(request: ChatRequest):
 # ---------------------------------------------------------------------------
 
 @router.post("/chat/clear", response_model=StandardResponse[dict])
-async def clear_chat_session(request: ChatClearRequest):
-    """Clear a conversation session (reset memory for the given session_id)."""
-    cleared = default_chatbot_engine.clear_session(request.session_id)
+async def clear_chat_session(request: ChatClearRequest,
+                             user: Optional[AuthUser] = Depends(get_optional_user)):
+    """Clear a conversation session owned by the caller."""
+    owner = _session_owners.get(request.session_id)
+    if owner is not None and owner != ((user.id if user else None) or "guest"):
+        raise HTTPException(status_code=403, detail="This chat session belongs to another user.")
+    cleared = _chatbot_engine().clear_session(request.session_id)
+    _session_owners.pop(request.session_id, None)
     if cleared:
         return StandardResponse(
             success=True,
@@ -145,8 +171,9 @@ async def interaction_history(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     user_id: Optional[str] = Query(None),
+    user: AuthUser = Depends(get_current_user),
 ):
-    """Retrieve conversation history from Supabase ai_interactions table."""
+    """Retrieve the signed-in user's own conversation history."""
     if not is_supabase_configured():
         return StandardResponse(
             success=False, message="Supabase is not configured.", error="not_configured"
@@ -159,12 +186,7 @@ async def interaction_history(
             .order("id", desc=True)
             .range(offset, offset + limit - 1)
         )
-        if user_id is not None and str(user_id).strip():
-            try:
-                int_uid = int(user_id)
-                query = query.eq("user_id", int_uid)
-            except ValueError:
-                query = query.eq("user_uuid", user_id)
+        query = query.eq("user_uuid", resolve_owner_id(user, user_id))
         rows = query.execute().data or []
         return StandardResponse(success=True, message="AI interaction history retrieved.", data=rows)
     except Exception as error:
@@ -172,5 +194,5 @@ async def interaction_history(
         return StandardResponse(
             success=False,
             message="Failed to retrieve AI interaction history.",
-            error=str(error),
+            error="database_error",
         )

@@ -409,6 +409,9 @@ class ChatbotEngine:
         if not session_id:
             session_id = str(uuid.uuid4())
         if session_id not in self.sessions:
+            # Bound memory on small free-tier instances: evict oldest sessions.
+            while len(self.sessions) >= 200:
+                self.sessions.pop(next(iter(self.sessions)))
             self.sessions[session_id] = ChatSession(session_id)
         return self.sessions[session_id]
 
@@ -1205,5 +1208,20 @@ class ChatbotEngine:
         )
 
 
-# Global default chatbot engine
-default_chatbot_engine = ChatbotEngine()
+# Global default chatbot engine (lazy: built on first use, not at import)
+_default_chatbot_engine: Optional[ChatbotEngine] = None
+
+
+def get_default_chatbot_engine() -> ChatbotEngine:
+    global _default_chatbot_engine
+    if _default_chatbot_engine is None:
+        _default_chatbot_engine = ChatbotEngine()
+    return _default_chatbot_engine
+
+
+class _LazyChatbotEngine:
+    def __getattr__(self, name):
+        return getattr(get_default_chatbot_engine(), name)
+
+
+default_chatbot_engine = _LazyChatbotEngine()  # type: ignore[assignment]

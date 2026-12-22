@@ -1,0 +1,28 @@
+# Render Free (no card for the free web service; 512 MB / 0.1 CPU, sleeps
+# after 15 min idle). If Render asks for a card, stop and use the laptop +
+# Cloudflare Quick Tunnel plan in README.md instead. Never enter a card.
+services:
+  - type: web
+    name: smart-fitness-backend
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: ALLOW_ANONYMOUS_DEMO
+        value: "true"
+      - key: ENABLE_ML_TRAINING
+        value: "false"
+      - key: MAX_FRAME_DIMENSION
+        value: "640"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

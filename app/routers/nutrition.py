@@ -1,6 +1,10 @@
 import logging
 
-from fastapi import APIRouter
+from typing import Optional
+
+from fastapi import APIRouter, Depends
+
+from app.core.security import AuthUser, get_optional_user, resolve_owner_id
 
 from app.models.schemas import PhysicalDataInput, PlanResponse, StandardResponse
 from app.services.ai_engine import generate_recommendation_plan
@@ -11,7 +15,7 @@ router = APIRouter()
 
 
 @router.post("/generate-plan", response_model=StandardResponse[PlanResponse])
-async def get_recommendation_plan(data: PhysicalDataInput):
+async def get_recommendation_plan(data: PhysicalDataInput, user: Optional[AuthUser] = Depends(get_optional_user)):
     """
     Calculate BMR/TDEE and generate a customized workout + nutrition plan.
     The result is persisted to nutrition_plans and generated_plans.
@@ -22,17 +26,19 @@ async def get_recommendation_plan(data: PhysicalDataInput):
         logger.exception("Plan generation failed")
         return StandardResponse(
             success=False,
-            message=f"Failed to generate plan: {error}",
-            error=str(error),
+            message="Failed to generate plan.",
+            error="plan_generation_failed",
         )
 
     nutrition = plan.nutrition_plan or {}
     macros = nutrition.get("macros", {})
+    owner_id = resolve_owner_id(user, data.user_id)
     nutrition_result = save_nutrition_plan(
         daily_calories=int(nutrition.get("daily_calories", 0)),
         protein_target=int(macros.get("protein_g", 0)),
         carbs_target=int(macros.get("carbs_g", 0)),
         fat_target=int(macros.get("fats_g", 0)),
+        user_id=owner_id,
     )
     generated_result = save_generated_plan(
         plan_type="nutrition_and_workout",
@@ -44,6 +50,8 @@ async def get_recommendation_plan(data: PhysicalDataInput):
             "workout_plan": plan.workout_plan,
         },
         version=1,
+        user_id=owner_id,
+        training_location=data.training_location,
     )
 
     saved = bool(nutrition_result.get("saved") and generated_result.get("saved"))

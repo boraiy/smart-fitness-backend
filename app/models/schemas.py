@@ -76,6 +76,8 @@ class PhysicalDataInput(BaseModel):
     age: int = Field(..., ge=1, le=120)
     gender: str = Field(..., min_length=1, max_length=40)
     activity_level: str = Field(..., min_length=1, max_length=50)
+    user_id: Optional[str] = None
+    training_location: Optional[Literal["gym", "home"]] = None
 
 
 class PlanResponse(BaseModel):
@@ -87,6 +89,30 @@ class PlanResponse(BaseModel):
     workout_plan: dict
     nutrition_plan: dict
     persistence: Optional[dict] = None
+
+
+class ProfileUpdate(BaseModel):
+    """Partial profile update (PUT/PATCH /auth/profile/me). All optional."""
+
+    full_name: Optional[str] = Field(default=None, max_length=200)
+    age: Optional[int] = Field(default=None, ge=1, le=120)
+    gender: Optional[str] = Field(default=None, max_length=40)
+    weight_kg: Optional[float] = Field(default=None, gt=0, le=500)
+    height_cm: Optional[float] = Field(default=None, gt=0, le=300)
+    activity_level: Optional[str] = Field(default=None, max_length=50)
+    fitness_goal: Optional[str] = Field(default=None, max_length=100)
+    goal: Optional[str] = Field(default=None, max_length=100)
+    health_issues: Optional[str] = Field(default=None, max_length=2000)
+    training_location: Optional[Literal["gym", "home"]] = None
+    training_days: Optional[int] = Field(default=None, ge=2, le=6)
+    onboarding_completed: Optional[bool] = None
+
+    @model_validator(mode="after")
+    def validate_days_for_location(self) -> "ProfileUpdate":
+        if self.training_location == "gym" and self.training_days is not None \
+                and not (2 <= self.training_days <= 5):
+            raise ValueError("Gym training supports 2 to 5 training days per week.")
+        return self
 
 
 class WorkoutLog(BaseModel):
@@ -110,3 +136,5 @@ class WorkoutLog(BaseModel):
         max_length=2000,
         description="Optional notes or form evaluation",
     )
+    user_id: Optional[str] = Field(default=None, description="Claimed owner; must match the access token when signed in.")
+    duration_minutes: Optional[int] = Field(default=None, ge=1, le=1440)
