@@ -30,6 +30,7 @@ from app.services.cv_engine import (
     get_exercise_reference,
     parse_exercise_name,
     serialize_landmarks,
+    serialize_landmarks_compact,
     visible_connections,
 )
 from app.services.exercise_videos import get_cv_video_map
@@ -59,6 +60,7 @@ class LiveWorkoutSession:
         exercise: ExerciseType | str,
         user_id: Optional[str] = None,
         lang: str = "en",
+        compact: bool = False,
     ):
         if isinstance(exercise, ExerciseType):
             self.exercise_type = exercise
@@ -69,6 +71,7 @@ class LiveWorkoutSession:
             self.exercise_type = resolved
 
         self.lang = lang if lang in ("ar", "en") else "en"
+        self.compact = compact
         # Audio is played on the mobile device, never on the server.
         self.analyzer = PoseAnalyzer(enable_audio=False, lang=self.lang)
         self.rep_state = RepetitionState()
@@ -120,7 +123,17 @@ class LiveWorkoutSession:
             return {"error": "Invalid or undecodable base64 frame"}
         return self.process_frame(frame)
 
+    def process_bytes_frame(self, raw: bytes) -> dict:
+        """Binary WS path: decode JPEG directly (no base64 round-trip)."""
+        if not raw or len(raw) > get_settings().MAX_FRAME_BYTES:
+            return {"error": "Invalid or undecodable binary frame"}
+        frame = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+        if frame is None:
+            return {"error": "Invalid or undecodable binary frame"}
+        return self.process_frame(downscale_frame(frame))
+
     def process_frame(self, frame: np.ndarray) -> dict:
+        _t0 = time.perf_counter()
         if frame is None or frame.size == 0:
             return {"error": "Empty frame"}
 
@@ -187,7 +200,7 @@ class LiveWorkoutSession:
                 else "Stand in front of the camera to begin tracking"
             )
             result["tips"].append(no_person_tip)
-            return result
+            return self._finalize(result, _t0)
 
         result["person_detected"] = True
         orientation = self.analyzer.detect_orientation(lm)
@@ -252,7 +265,7 @@ class LiveWorkoutSession:
             result["coaching_tip"] = vis_tip
             result["audio_cue"] = vis_tip
             result["audio_priority"] = "normal"
-            return result
+            return self._finalize(result, _t0)
 
         result["body_visible"] = True
         result["angles"] = {k: round(float(v), 2) for k, v in angles.items()}
@@ -414,6 +427,18 @@ class LiveWorkoutSession:
                 )
                 result["audio_priority"] = "normal"
 
+        return self._finalize(result, _t0)
+
+    def _finalize(self, result: dict, t0: float) -> dict:
+        result["server_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        if self.compact:
+            if self.last_lm is not None and result.get("landmarks"):
+                result["landmarks"] = serialize_landmarks_compact(self.last_lm)
+            for key in ("pose_connections", "left_angles", "right_angles",
+                        "form_feedback", "coaching_tip_ar", "coaching_tip_en"):
+                result.pop(key, None)
+            if result.get("tips"):
+                result["tips"] = result["tips"][:1]
         return result
 
     @property
@@ -762,6 +787,7 @@ async def websocket_tracking(
     exercise_name: str,
     user_id: Optional[str] = Query(default=None),
     lang: str = Query(default="en"),
+    compact: bool = Query(default=False),
 ):
     """WebSocket endpoint for real-time exercise tracking.
 
@@ -790,10 +816,10 @@ async def websocket_tracking(
         manager.disconnect(websocket)
         return
 
-    session = LiveWorkoutSession(exercise, user_id=owner_id, lang=lang)
+    session = LiveWorkoutSession(exercise, user_id=owner_id, lang=lang, compact=compact)
     settings = get_settings()
     deadline = time.monotonic() + max(60, settings.MAX_WS_SESSION_SECONDS)
-    latest: dict[str, Optional[str]] = {"frame": None}
+    latest: dict[str, object] = {"frame": None}
     frame_ready = asyncio.Event()
     disconnected = asyncio.Event()
 
@@ -821,7 +847,7 @@ async def websocket_tracking(
                     if len(message["bytes"]) > settings.MAX_FRAME_BYTES:
                         await websocket.send_json({"error": "Frame too large"})
                         continue
-                    frame_data = base64.b64encode(message["bytes"]).decode("ascii")
+                    frame_data = message["bytes"]  # binary: no base64 hop
                 if frame_data:
                     latest["frame"] = frame_data  # drop stale pending frame
                     frame_ready.set()
@@ -847,7 +873,10 @@ async def websocket_tracking(
             if not frame_data:
                 continue
             try:
-                result = await run_in_threadpool(session.process_base64_frame, frame_data)
+                if isinstance(frame_data, (bytes, bytearray)):
+                    result = await run_in_threadpool(session.process_bytes_frame, bytes(frame_data))
+                else:
+                    result = await run_in_threadpool(session.process_base64_frame, frame_data)
             except Exception:
                 logger.exception("Frame processing failed")
                 result = {"error": "Frame processing failed; the session is still active."}

@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     MAX_WS_SESSION_SECONDS: int = 1800
     MAX_WS_FRAMES: int = 10000
     MAX_WS_CONNECTIONS: int = 4
+    # Lite is materially faster on 1 vCPU; set POSE_MODEL_VARIANT=full to revert.
+    POSE_MODEL_VARIANT: str = "lite"
 
     GROQ_API_KEY: str = ""
     GEMINI_API_KEY: str = ""

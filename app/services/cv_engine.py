@@ -61,12 +61,19 @@ except ImportError:
 # Model
 # ---------------------------------------------------------------------------
 _MODEL_DIR = Path(__file__).parent / "models"
-_MODEL_PATH = _MODEL_DIR / "pose_landmarker_full.task"
-_MODEL_URL = (
-    "https://storage.googleapis.com/mediapipe-models/"
-    "pose_landmarker/pose_landmarker_full/float16/latest/"
-    "pose_landmarker_full.task"
-)
+_MODEL_VARIANTS = ("lite", "full")
+
+
+def pose_model_variant() -> str:
+    variant = os.environ.get("POSE_MODEL_VARIANT", "lite").strip().lower()
+    return variant if variant in _MODEL_VARIANTS else "lite"
+
+
+def _model_path(variant: str | None = None) -> Path:
+    return _MODEL_DIR / f"pose_landmarker_{variant or pose_model_variant()}.task"
+
+
+_MODEL_PATH = _model_path("full")
 
 # ---------------------------------------------------------------------------
 # Landmark indices
@@ -119,18 +126,25 @@ POSE_CONNECTIONS = [
 _POSE_CONNECTIONS = POSE_CONNECTIONS
 
 
-def _ensure_model() -> str:
-    if _MODEL_PATH.exists():
-        return str(_MODEL_PATH)
+def _ensure_model(variant: str | None = None) -> str:
+    variant = variant if variant in _MODEL_VARIANTS else pose_model_variant()
+    path = _model_path(variant)
+    if path.exists():
+        return str(path)
+    # Bundled full model is the offline fallback if lite was not shipped.
+    if variant == "lite" and _model_path("full").exists():
+        return str(_model_path("full"))
     _MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    print(f"\n    [*] Downloading pose model (first time only)...")
+    url = (
+        "https://storage.googleapis.com/mediapipe-models/"
+        f"pose_landmarker/pose_landmarker_{variant}/float16/latest/"
+        f"pose_landmarker_{variant}.task"
+    )
     try:
-        urllib.request.urlretrieve(_MODEL_URL, str(_MODEL_PATH))
-        print("    [OK] Done.\n")
+        urllib.request.urlretrieve(url, str(path))
     except Exception as e:
-        # Never kill the whole API process because the pose model is missing.
         raise RuntimeError(f"Pose landmarker model unavailable: {e}") from e
-    return str(_MODEL_PATH)
+    return str(path)
 
 
 def _safe_vis(p, default: float = 1.0) -> float:
@@ -182,6 +196,21 @@ def serialize_landmarks(landmarks, frame_shape=None) -> list[dict]:
             item["y_px"] = round(float(landmark.y) * height, 2)
         serialized.append(item)
     return serialized
+
+
+def serialize_landmarks_compact(landmarks) -> list[dict]:
+    """Only fields the mobile skeleton needs (about 1/3 the JSON bytes)."""
+    if not landmarks:
+        return []
+    return [
+        {
+            "index": index,
+            "x": round(float(landmark.x), 4),
+            "y": round(float(landmark.y), 4),
+            "visibility": round(_safe_vis(landmark, 1.0), 3),
+        }
+        for index, landmark in enumerate(landmarks)
+    ]
 
 
 def visible_connections(landmarks, visibility_threshold: float = 0.15) -> list[list[int]]:
@@ -1247,6 +1276,22 @@ def generate_coach_summary(
 # ===================================================================
 # PoseAnalyzer
 # ===================================================================
+_SHARED_LANDMARKER = None
+_SHARED_LANDMARKER_KEY = None
+_SHARED_LANDMARKER_LOCK = threading.Lock()
+
+
+def warmup_pose_model() -> bool:
+    """Load MediaPipe + model once at startup so first camera frame is fast."""
+    try:
+        analyzer = PoseAnalyzer(enable_audio=False, lang="en")
+        analyzer.extract_landmarks(np.zeros((256, 256, 3), dtype=np.uint8), 1)
+        return True
+    except Exception:
+        logger.warning("Pose model warmup failed", exc_info=True)
+        return False
+
+
 class PoseAnalyzer:
     """
     Main class: auto side-detection, 2D angles, contextual coaching.
@@ -1555,7 +1600,13 @@ class PoseAnalyzer:
 
     # ------------------------------------------------------------------
     def _get_landmarker(self):
-        if self._landmarker is None:
+        # One process-wide landmarker: creating it per WebSocket session
+        # reloads the .task model and makes the first seconds feel frozen.
+        # detect_for_video is serialized in extract_landmarks (VIDEO mode
+        # is stateful), which also caps CPU on the 1-vCPU instance.
+        global _SHARED_LANDMARKER, _SHARED_LANDMARKER_KEY
+        key = (pose_model_variant(), self._det_conf, self._trk_conf)
+        if _SHARED_LANDMARKER is None or _SHARED_LANDMARKER_KEY != key:
             from mediapipe.tasks.python import BaseOptions
             from mediapipe.tasks.python.vision import (
                 PoseLandmarker,
@@ -1570,13 +1621,14 @@ class PoseAnalyzer:
                 min_tracking_confidence=self._trk_conf,
                 output_segmentation_masks=False,
             )
-            self._landmarker = PoseLandmarker.create_from_options(opts)
+            _SHARED_LANDMARKER = PoseLandmarker.create_from_options(opts)
+            _SHARED_LANDMARKER_KEY = key
+        self._landmarker = _SHARED_LANDMARKER
         return self._landmarker
 
     def release(self):
-        if self._landmarker:
-            self._landmarker.close()
-            self._landmarker = None
+        # Shared landmarker intentionally stays warm for the next session.
+        self._landmarker = None
         self.audio.shutdown()
 
     # ------------------------------------------------------------------
@@ -1594,9 +1646,15 @@ class PoseAnalyzer:
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         try:
             mp = _load_mediapipe()
-            result = self._get_landmarker().detect_for_video(
-                mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts_ms
-            )
+            with _SHARED_LANDMARKER_LOCK:
+                # Re-check timestamp inside the lock: concurrent sessions
+                # share one VIDEO-mode landmarker.
+                if ts_ms <= self._last_ts_ms:
+                    ts_ms = self._last_ts_ms + 1
+                self._last_ts_ms = ts_ms
+                result = self._get_landmarker().detect_for_video(
+                    mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts_ms
+                )
             if not result.pose_landmarks:
                 return None
             landmarks = result.pose_landmarks[0]

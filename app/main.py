@@ -1,4 +1,5 @@
 import os
+import threading
 # Fix OpenBLAS/numpy memory issues on Windows + cap threads on small instances
 # (must be set before numpy import).
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -32,6 +33,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.on_event("startup")
+async def _warm_pose_model() -> None:
+    # Background: health stays instant, first Vision session is warm.
+    def _run() -> None:
+        try:
+            from app.services.cv_engine import warmup_pose_model
+            warmup_pose_model()
+        except Exception:
+            pass
+    threading.Thread(target=_run, daemon=True, name="pose-warmup").start()
+
 
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication"])
 app.include_router(workouts.router, prefix="/api/v1/workouts", tags=["Workouts & CV"])
@@ -69,8 +82,10 @@ async def ready():
     checks = {
         "supabase_configured": is_supabase_configured(),
         "auth_configured": settings.auth_configured,
-        "pose_model_present": os.path.isfile(
-            os.path.join(os.path.dirname(__file__), "services", "models",
+        "pose_model_present": any(
+            os.path.isfile(os.path.join(os.path.dirname(__file__), "services",
+                                        "models", name))
+            for name in ("pose_landmarker_lite.task",
                          "pose_landmarker_full.task")),
         "ml_model_present": os.path.isfile(
             os.path.join(os.path.dirname(os.path.dirname(__file__)), "models",
