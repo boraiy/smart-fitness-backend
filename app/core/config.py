@@ -1,13 +1,26 @@
 from functools import lru_cache
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     # Server-side key only (service_role / secret key). Never ship to clients.
-    SUPABASE_KEY: str = ""
-    SUPABASE_ANON_KEY: str = ""
+    # Aliases cover the names hosting dashboards / Supabase docs also use.
+    SUPABASE_KEY: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY"),
+    )
+    # Publishable / anon key. Optional: signup/login also work with only the
+    # server key (admin create + password grant). When set it is preferred
+    # for the public Auth endpoints (sign_up / sign_in_with_password).
+    SUPABASE_ANON_KEY: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY"),
+    )
     # JWT verification: JWKS is derived from SUPABASE_URL when not set.
     # SUPABASE_JWT_SECRET is only needed for legacy HS256 projects.
     SUPABASE_JWT_SECRET: str = ""
@@ -44,6 +57,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
     )
 
     @property
@@ -53,7 +67,18 @@ class Settings(BaseSettings):
 
     @property
     def supabase_configured(self) -> bool:
+        """Server-key (database/admin) access is configured."""
         return bool(self.SUPABASE_URL and self.SUPABASE_KEY)
+
+    @property
+    def has_supabase_anon_key(self) -> bool:
+        return bool(self.SUPABASE_URL and self.SUPABASE_ANON_KEY)
+
+    @property
+    def supabase_auth_configured(self) -> bool:
+        """Signup/login can run: publishable key, or server key alone."""
+        return bool(self.SUPABASE_URL
+                    and (self.SUPABASE_ANON_KEY or self.SUPABASE_KEY))
 
     @property
     def jwt_issuer(self) -> str:

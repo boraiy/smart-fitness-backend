@@ -41,6 +41,18 @@ cp .env.example .env                                # fill in your own values
 - WebSocket: Bearer header, or `?access_token=` for clients that cannot set
   headers. `POST /api/v1/rec/ml/train` is disabled unless
   `ENABLE_ML_TRAINING=true` and the caller is signed in.
+- Signup/login keys: with `SUPABASE_ANON_KEY` (publishable key) set, the
+  public Auth endpoints use it; with only `SUPABASE_URL` + `SUPABASE_KEY`
+  (server/secret key) signup creates an already-confirmed user via
+  `auth.admin.create_user(email_confirm=true)` and then obtains a real
+  session (password grant, falling back to an admin magic-link
+  `generate_link` + `verify_otp` exchange for that just-created account).
+  Login always verifies the password via `sign_in_with_password` and never
+  mints a session from a generated link. Auth calls always use fresh
+  clients so a user session can never pollute the shared server-key
+  database client. Errors are stable codes (`email_already_registered`,
+  `weak_password`, `email_not_confirmed`, `invalid_credentials`, …) with
+  bilingual English/Arabic messages.
 - Profile journey: `POST /api/v1/auth/signup|login` →
   `needs_onboarding`/`onboarding_complete` → `POST /api/v1/auth/onboarding`
   (with `training_location`: `home`|`gym`, `training_days`) →
