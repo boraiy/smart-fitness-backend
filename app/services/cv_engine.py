@@ -213,6 +213,30 @@ def serialize_landmarks_compact(landmarks) -> list[dict]:
     ]
 
 
+# Body-only landmarks the skeleton is drawn from: shoulders/elbows/wrists
+# (11-16) and hips/knees/ankles/heels/feet (23-32). Face and hand points
+# are never drawn by the client, so compact=2 does not send them.
+BODY_LANDMARK_INDICES = tuple(range(11, 17)) + tuple(range(23, 33))
+
+
+def serialize_landmarks_compact2(landmarks) -> list[list]:
+    """compact=2 landmarks: ``[index, x, y]`` arrays, body-only, 3 decimals.
+
+    The client owns the static body connections for these indices, so no
+    connection list is sent per frame. Coordinates stay normalized (0-1),
+    exactly as MediaPipe produced them, rounded to 3 decimals (sub-pixel
+    at any phone resolution).
+    """
+    if not landmarks:
+        return []
+    return [
+        [index, round(float(landmarks[index].x), 3),
+         round(float(landmarks[index].y), 3)]
+        for index in BODY_LANDMARK_INDICES
+        if index < len(landmarks)
+    ]
+
+
 def visible_connections(landmarks, visibility_threshold: float = 0.15) -> list[list[int]]:
     """Return canonical connections whose two endpoints are actually visible."""
     if not landmarks:
@@ -1280,16 +1304,70 @@ _SHARED_LANDMARKER = None
 _SHARED_LANDMARKER_KEY = None
 _SHARED_LANDMARKER_LOCK = threading.Lock()
 
+# The landmarker above is process-wide and runs in MediaPipe VIDEO mode,
+# which requires strictly increasing timestamps across *every* call on that
+# instance. Per-session timestamps restart near zero, so after a long
+# session a new session's frames carried timestamps below the previous
+# session's last one and MediaPipe silently dropped/rejected them
+# (person_detected=false, ~1ms server time, on a clearly visible pose).
+# Timestamps therefore come from one global monotonic source, assigned
+# inside _SHARED_LANDMARKER_LOCK: elapsed monotonic time since import,
+# never below last+1, regardless of which analyzer/session asks.
+_VIDEO_TS_EPOCH_MONOTONIC = time.monotonic()
+_LAST_VIDEO_TS_MS = 0
+
+# Internal pose-engine health, exposed (sanitized) via pose_engine_status()
+# for /ready. Distinguishes "inference error" from "ran fine, no person",
+# which both surface to clients as person_detected=false. No exception
+# messages, paths or user data are stored here.
+_POSE_ENGINE_STATE: dict[str, Any] = {
+    "loaded": False,
+    "loaded_variant": None,
+    "model_file": None,
+    "warmup": "not_started",  # not_started | running | ok | failed
+    "last_outcome": "not_run",  # not_run | person | no_person | error
+    "inference_count": 0,
+    "person_count": 0,
+    "error_count": 0,
+    "last_error_type": None,
+    "last_timestamp_ms": None,
+    "last_inference_ms": None,
+}
+
+
+def _next_video_timestamp_ms() -> int:
+    """Next global VIDEO-mode timestamp. Caller must hold the shared lock."""
+    global _LAST_VIDEO_TS_MS
+    candidate = int((time.monotonic() - _VIDEO_TS_EPOCH_MONOTONIC) * 1000)
+    ts_ms = max(candidate, _LAST_VIDEO_TS_MS + 1)
+    _LAST_VIDEO_TS_MS = ts_ms
+    _POSE_ENGINE_STATE["last_timestamp_ms"] = ts_ms
+    return ts_ms
+
+
+def pose_engine_status() -> dict:
+    """Sanitized, JSON-safe pose-engine state for /ready (no secrets)."""
+    status = dict(_POSE_ENGINE_STATE)
+    status["configured_variant"] = pose_model_variant()
+    return status
+
 
 def warmup_pose_model() -> bool:
     """Load MediaPipe + model once at startup so first camera frame is fast."""
+    _POSE_ENGINE_STATE["warmup"] = "running"
+    analyzer = PoseAnalyzer(enable_audio=False, lang="en")
     try:
-        analyzer = PoseAnalyzer(enable_audio=False, lang="en")
+        # A blank frame must run inference and find nobody; an inference
+        # error (model/MediaPipe broken) is a failed warmup, not a pass.
         analyzer.extract_landmarks(np.zeros((256, 256, 3), dtype=np.uint8), 1)
-        return True
+        ok = analyzer.last_inference_status in ("person", "no_person")
     except Exception:
         logger.warning("Pose model warmup failed", exc_info=True)
-        return False
+        ok = False
+    finally:
+        analyzer.release()
+    _POSE_ENGINE_STATE["warmup"] = "ok" if ok else "failed"
+    return ok
 
 
 class PoseAnalyzer:
@@ -1571,6 +1649,10 @@ class PoseAnalyzer:
         self.dtw_threshold = dtw_threshold
         self.lang = lang
         self._last_ts_ms = -1
+        # not_run | person | no_person | error | empty_frame. Internal
+        # only: lets callers/logs tell an inference failure apart from a
+        # frame that genuinely contains nobody (both return None).
+        self.last_inference_status = "not_run"
         self._landmarker = None
         self.audio = AudioFeedback(enabled=enable_audio, lang=lang)
 
@@ -1613,16 +1695,30 @@ class PoseAnalyzer:
                 PoseLandmarkerOptions,
                 RunningMode,
             )
+            model_path = _ensure_model()
             opts = PoseLandmarkerOptions(
-                base_options=BaseOptions(model_asset_path=_ensure_model()),
+                base_options=BaseOptions(model_asset_path=model_path),
                 running_mode=RunningMode.VIDEO,
                 num_poses=1,
                 min_pose_detection_confidence=self._det_conf,
                 min_tracking_confidence=self._trk_conf,
                 output_segmentation_masks=False,
             )
-            _SHARED_LANDMARKER = PoseLandmarker.create_from_options(opts)
+            new_landmarker = PoseLandmarker.create_from_options(opts)
+            old_landmarker = _SHARED_LANDMARKER
+            _SHARED_LANDMARKER = new_landmarker
             _SHARED_LANDMARKER_KEY = key
+            _POSE_ENGINE_STATE["loaded"] = True
+            _POSE_ENGINE_STATE["loaded_variant"] = key[0]
+            # Basename only (e.g. lite requested but full bundled fallback
+            # actually loaded) — never a filesystem path.
+            _POSE_ENGINE_STATE["model_file"] = Path(model_path).name
+            if old_landmarker is not None and old_landmarker is not new_landmarker:
+                try:
+                    old_landmarker.close()
+                except Exception:
+                    logger.debug("Closing replaced pose landmarker failed",
+                                 exc_info=True)
         self._landmarker = _SHARED_LANDMARKER
         return self._landmarker
 
@@ -1634,37 +1730,64 @@ class PoseAnalyzer:
     # ------------------------------------------------------------------
     # Landmark extraction
     # ------------------------------------------------------------------
-    def extract_landmarks(self, frame: np.ndarray, ts_ms: int) -> Optional[list]:
+    def extract_landmarks(
+        self, frame: np.ndarray, ts_ms: Optional[int] = None
+    ) -> Optional[list]:
+        """Run pose inference; return landmarks or None.
+
+        ``ts_ms`` is accepted for call-site compatibility but ignored: the
+        shared VIDEO-mode landmarker needs timestamps that increase across
+        all sessions, so the timestamp is assigned from the global
+        monotonic source inside the shared lock (see _next_video_timestamp_ms).
+        A per-session value restarting near zero is exactly what made new
+        sessions silently lose detections after a previous long session.
+
+        None means either no person or an inference error; check
+        ``self.last_inference_status`` (internal) to tell them apart.
+        """
         if frame is None or frame.size == 0:
+            self.last_inference_status = "empty_frame"
             return None
 
-        # Guarantee strict monotonically increasing timestamp required by MediaPipe RunningMode.VIDEO
-        if ts_ms <= self._last_ts_ms:
-            ts_ms = self._last_ts_ms + 1
-        self._last_ts_ms = ts_ms
-
-        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        started = time.perf_counter()
         try:
+            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             mp = _load_mediapipe()
+            image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             with _SHARED_LANDMARKER_LOCK:
-                # Re-check timestamp inside the lock: concurrent sessions
-                # share one VIDEO-mode landmarker.
-                if ts_ms <= self._last_ts_ms:
-                    ts_ms = self._last_ts_ms + 1
-                self._last_ts_ms = ts_ms
+                video_ts_ms = _next_video_timestamp_ms()
+                self._last_ts_ms = video_ts_ms
                 result = self._get_landmarker().detect_for_video(
-                    mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts_ms
+                    image, video_ts_ms
                 )
-            if not result.pose_landmarks:
-                return None
-            landmarks = result.pose_landmarks[0]
-            for p in landmarks:
-                if getattr(p, "visibility", None) is None:
-                    p.visibility = getattr(p, "presence", 1.0) or 1.0
-            return landmarks
+            landmarks = result.pose_landmarks[0] if result.pose_landmarks else None
+            if landmarks is not None:
+                for p in landmarks:
+                    if getattr(p, "visibility", None) is None:
+                        p.visibility = getattr(p, "presence", 1.0) or 1.0
         except Exception as e:
-            logger.warning("MediaPipe inference error: %s", e)
+            self.last_inference_status = "error"
+            _POSE_ENGINE_STATE["last_outcome"] = "error"
+            _POSE_ENGINE_STATE["error_count"] += 1
+            _POSE_ENGINE_STATE["last_error_type"] = type(e).__name__
+            _POSE_ENGINE_STATE["last_inference_ms"] = round(
+                (time.perf_counter() - started) * 1000, 1)
+            logger.warning("MediaPipe inference error (%s): %s",
+                           type(e).__name__, e)
             return None
+
+        _POSE_ENGINE_STATE["inference_count"] += 1
+        _POSE_ENGINE_STATE["last_error_type"] = None
+        _POSE_ENGINE_STATE["last_inference_ms"] = round(
+            (time.perf_counter() - started) * 1000, 1)
+        if landmarks is None:
+            self.last_inference_status = "no_person"
+            _POSE_ENGINE_STATE["last_outcome"] = "no_person"
+            return None
+        self.last_inference_status = "person"
+        _POSE_ENGINE_STATE["last_outcome"] = "person"
+        _POSE_ENGINE_STATE["person_count"] += 1
+        return landmarks
 
     # ------------------------------------------------------------------
     # 2D angle (more accurate from side view)

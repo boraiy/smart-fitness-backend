@@ -31,6 +31,7 @@ from app.services.cv_engine import (
     parse_exercise_name,
     serialize_landmarks,
     serialize_landmarks_compact,
+    serialize_landmarks_compact2,
     visible_connections,
 )
 from app.services.exercise_videos import get_cv_video_map
@@ -38,6 +39,40 @@ from app.services.persistence import save_pose_analysis, save_workout, save_work
 
 logger = logging.getLogger("live_cv")
 router = APIRouter()
+
+# compact levels: 0 = full legacy payload, 1 = compact dict landmarks +
+# server connections (current mobile client), 2 = body-only [index,x,y]
+# landmark arrays, no connections and no unused/static fields.
+_COMPACT2_FIELDS = (
+    "person_detected", "body_visible",
+    "reps", "hold_seconds", "is_holding",
+    "form_score", "average_form_score",
+    "phase", "progress",
+    "orientation", "orientation_mismatch",
+    "coaching_tip", "audio_cue", "audio_priority",
+    "tip_key", "faulty_joint", "has_mistake", "new_rep",
+    "frame_width", "frame_height",
+    "landmarks", "server_ms",
+)
+
+
+def parse_compact_level(value: object) -> int:
+    """Normalize a compact flag from query/form/session callers.
+
+    Accepts the legacy boolean spellings (``1``/``true`` -> 1,
+    ``0``/``false``/empty -> 0) plus ``2``. Unknown values fall back to
+    the full payload (0) rather than failing the session.
+    """
+    if isinstance(value, bool):
+        return 1 if value else 0
+    if isinstance(value, int):
+        return value if value in (0, 1, 2) else 0
+    text = str(value or "").strip().lower()
+    if text in ("1", "true", "yes", "on"):
+        return 1
+    if text == "2":
+        return 2
+    return 0
 
 
 def downscale_frame(frame: np.ndarray) -> np.ndarray:
@@ -60,7 +95,7 @@ class LiveWorkoutSession:
         exercise: ExerciseType | str,
         user_id: Optional[str] = None,
         lang: str = "en",
-        compact: bool = False,
+        compact: bool | int | str = False,
     ):
         if isinstance(exercise, ExerciseType):
             self.exercise_type = exercise
@@ -71,7 +106,10 @@ class LiveWorkoutSession:
             self.exercise_type = resolved
 
         self.lang = lang if lang in ("ar", "en") else "en"
-        self.compact = compact
+        self.compact_level = parse_compact_level(compact)
+        self.compact = self.compact_level > 0  # legacy boolean view
+        # Internal only (never sent): person | no_person | error | ...
+        self.last_pose_status = "not_run"
         # Audio is played on the mobile device, never on the server.
         self.analyzer = PoseAnalyzer(enable_audio=False, lang=self.lang)
         self.rep_state = RepetitionState()
@@ -146,6 +184,15 @@ class LiveWorkoutSession:
         self.ts_ms += max(int(dt_sec * 1000), 1)
 
         lm = self.analyzer.extract_landmarks(frame, self.ts_ms)
+        self.last_pose_status = self.analyzer.last_inference_status
+        if lm is None and self.last_pose_status == "error":
+            # Internal distinction only: the client still just sees
+            # person_detected=false, no inference detail is leaked.
+            logger.warning(
+                "Pose inference error during %s session (frame %s); "
+                "reporting no-person to client",
+                self.exercise_type.value, self.frames_processed,
+            )
 
         is_front = self.exercise_type in FRONT_VIEW_EXERCISES
         required_view = "front" if is_front else "side"
@@ -183,9 +230,12 @@ class LiveWorkoutSession:
             "frame_height": int(frame.shape[0]),
             "landmarks": [],
             "connections": [],
-            "pose_connections": [list(pair) for pair in POSE_CONNECTIONS],
             "landmark_count": 0,
         }
+        if self.compact_level == 0:
+            # Static list: only the full payload carries it, and only
+            # build it then (compact clients own their connections).
+            result["pose_connections"] = [list(pair) for pair in POSE_CONNECTIONS]
 
         if lm is None:
             self.last_lm = None
@@ -208,15 +258,33 @@ class LiveWorkoutSession:
         self.last_orientation = orientation
         self.last_lm = lm
 
-        # Exact normalized coordinates plus pixel coordinates for the source
-        # frame, so any client can render without guessing the aspect ratio.
-        serialized = serialize_landmarks(lm, frame.shape)
-        connections = visible_connections(lm)
-        self.last_landmarks = serialized
-        self.last_connections = connections
-        result["landmarks"] = serialized
-        result["connections"] = connections
-        result["landmark_count"] = len(serialized)
+        if self.compact_level == 2:
+            # Body-only [index, x, y] arrays; the client draws its static
+            # body connections. Full serialization happens once, at
+            # persist time, from last_lm — not on every frame.
+            result["landmarks"] = serialize_landmarks_compact2(lm)
+            result["landmark_count"] = len(result["landmarks"])
+            self.last_landmarks = []
+            self.last_connections = []
+        elif self.compact_level == 1:
+            # Current mobile client: compact dict landmarks plus the
+            # server-filtered visible connections it draws from.
+            result["landmarks"] = serialize_landmarks_compact(lm)
+            result["connections"] = visible_connections(lm)
+            result["landmark_count"] = len(result["landmarks"])
+            self.last_landmarks = []
+            self.last_connections = []
+        else:
+            # Exact normalized coordinates plus pixel coordinates for the
+            # source frame, so any client can render without guessing
+            # the aspect ratio.
+            serialized = serialize_landmarks(lm, frame.shape)
+            connections = visible_connections(lm)
+            self.last_landmarks = serialized
+            self.last_connections = connections
+            result["landmarks"] = serialized
+            result["connections"] = connections
+            result["landmark_count"] = len(serialized)
 
         left_angles = right_angles = None
         if is_front:
@@ -268,18 +336,23 @@ class LiveWorkoutSession:
             return self._finalize(result, _t0)
 
         result["body_visible"] = True
-        result["angles"] = {k: round(float(v), 2) for k, v in angles.items()}
-        self.last_angles = result["angles"]
-        if left_angles:
-            result["left_angles"] = {k: round(float(v), 2) for k, v in left_angles.items()}
-            self.last_left_angles = result["left_angles"]
-        else:
-            self.last_left_angles = {}
-        if right_angles:
-            result["right_angles"] = {k: round(float(v), 2) for k, v in right_angles.items()}
-            self.last_right_angles = result["right_angles"]
-        else:
-            self.last_right_angles = {}
+        rounded_angles = {k: round(float(v), 2) for k, v in angles.items()}
+        self.last_angles = rounded_angles
+        if self.compact_level < 2:
+            result["angles"] = rounded_angles
+        # left/right angles are kept for persist; only the full payload
+        # sends them per frame (compact=1 already stripped them).
+        self.last_left_angles = (
+            {k: round(float(v), 2) for k, v in left_angles.items()}
+            if left_angles else {}
+        )
+        self.last_right_angles = (
+            {k: round(float(v), 2) for k, v in right_angles.items()}
+            if right_angles else {}
+        )
+        if self.compact_level == 0:
+            result["left_angles"] = self.last_left_angles
+            result["right_angles"] = self.last_right_angles
 
         primary = self.config["primary"]
         p_angle = angles.get(primary, 180.0)
@@ -431,9 +504,17 @@ class LiveWorkoutSession:
 
     def _finalize(self, result: dict, t0: float) -> dict:
         result["server_ms"] = round((time.perf_counter() - t0) * 1000, 1)
-        if self.compact:
-            if self.last_lm is not None and result.get("landmarks"):
-                result["landmarks"] = serialize_landmarks_compact(self.last_lm)
+        if self.compact_level == 2:
+            # Exact compact=2 shape: only fields the current client uses,
+            # coaching_tip in the session language only, tips only when
+            # there is one. Landmarks are already body-only arrays.
+            compact_result = {
+                key: result[key] for key in _COMPACT2_FIELDS if key in result
+            }
+            if result.get("tips"):
+                compact_result["tips"] = result["tips"][:1]
+            return compact_result
+        if self.compact_level == 1:
             for key in ("pose_connections", "left_angles", "right_angles",
                         "form_feedback", "coaching_tip_ar", "coaching_tip_en"):
                 result.pop(key, None)
@@ -494,12 +575,23 @@ class LiveWorkoutSession:
             f"| Form Score: {score:.1f}% ({exercise_label})"
         )
 
+        # Compact sessions skip full per-frame serialization; build the
+        # persisted landmarks/connections once here from the last pose.
+        persist_landmarks = self.last_landmarks
+        persist_connections = self.last_connections
+        if self.last_lm is not None and not persist_landmarks:
+            frame_shape = (
+                (*self.last_frame_shape, 3) if self.last_frame_shape else None
+            )
+            persist_landmarks = serialize_landmarks(self.last_lm, frame_shape)
+            persist_connections = visible_connections(self.last_lm)
+
         pose_result = save_pose_analysis(
             exercise_name=self.exercise_type.value,
             score=score,
             feedback=feedback,
-            landmarks=self.last_landmarks,
-            connections=self.last_connections,
+            landmarks=persist_landmarks,
+            connections=persist_connections,
             angles=self.last_angles,
             evaluations=[
                 {
@@ -676,6 +768,16 @@ async def get_realtime_info(request: Request):
             "frame_height",
         ],
         "landmark_fields": ["index", "name", "x", "y", "z", "visibility", "x_px", "y_px"],
+        "compact_modes": {
+            "0": "Full legacy payload (default).",
+            "1": "Compact dict landmarks + server visible connections; "
+                 "no pose_connections/left_angles/right_angles/form_feedback "
+                 "or bilingual coaching tips.",
+            "2": "Body-only landmarks as [index, x, y] arrays (indices "
+                 "11-16 and 23-32, normalized, 3 decimals), no connections "
+                 "or unused fields; tips only when present. The client "
+                 "draws its static body connections for those indices.",
+        },
         "message": (
             "Send base64 JPEG/PNG frames over WebSocket to receive real-time "
             "biomechanical analysis and draw the skeleton from `landmarks` + "
@@ -691,6 +793,7 @@ async def analyze_frame(
     include_overlay: bool = Form(False),
     user_id: Optional[str] = Form(None),
     lang: str = Form("en"),
+    compact: str = Form("0"),
     user: Optional[AuthUser] = Depends(get_optional_user),
 ):
     """Analyze a single uploaded image and optionally return an annotated JPEG.
@@ -724,7 +827,10 @@ async def analyze_frame(
             error="invalid_image",
         )
 
-    session = LiveWorkoutSession(exercise, user_id=resolve_owner_id(user, user_id), lang=lang)
+    session = LiveWorkoutSession(
+        exercise, user_id=resolve_owner_id(user, user_id), lang=lang,
+        compact=compact,
+    )
     try:
         result = await run_in_threadpool(session.process_frame, frame)
         if result.get("error"):
@@ -787,7 +893,8 @@ async def websocket_tracking(
     exercise_name: str,
     user_id: Optional[str] = Query(default=None),
     lang: str = Query(default="en"),
-    compact: bool = Query(default=False),
+    # String so legacy compact=1/true and new compact=2 both parse.
+    compact: str = Query(default="0"),
 ):
     """WebSocket endpoint for real-time exercise tracking.
 

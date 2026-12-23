@@ -94,8 +94,17 @@ async def ready():
     # Demo mode can serve public/compute endpoints without Supabase, so
     # readiness only hard-fails when anonymous demo is disabled.
     ok = all(checks.values()) if not settings.ALLOW_ANONYMOUS_DEMO else True
+    # Sanitized pose-engine state (loaded variant/model file, warmup,
+    # last outcome person/no_person/error, counts). Informational only:
+    # it never changes the readiness verdict above.
+    try:
+        from app.services.cv_engine import pose_engine_status
+        pose_engine = pose_engine_status()
+    except Exception:
+        pose_engine = {"loaded": False, "last_outcome": "error"}
     return JSONResponse(
         status_code=200 if ok else 503,
         content={"success": ok, "service": "smart-fitness-backend",
-                 "version": app.version, "checks": checks},
+                 "version": app.version, "checks": checks,
+                 "pose_engine": pose_engine},
     )
