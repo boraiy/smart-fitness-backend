@@ -131,9 +131,6 @@ def _ensure_model(variant: str | None = None) -> str:
     path = _model_path(variant)
     if path.exists():
         return str(path)
-    # Bundled full model is the offline fallback if lite was not shipped.
-    if variant == "lite" and _model_path("full").exists():
-        return str(_model_path("full"))
     _MODEL_DIR.mkdir(parents=True, exist_ok=True)
     url = (
         "https://storage.googleapis.com/mediapipe-models/"
@@ -141,8 +138,16 @@ def _ensure_model(variant: str | None = None) -> str:
         f"pose_landmarker_{variant}.task"
     )
     try:
-        urllib.request.urlretrieve(url, str(path))
+        # Download the requested variant first. In particular, do not let
+        # the bundled full model shadow lite on Railway: that silently
+        # negated the lite speedup. Full is only an offline fallback.
+        tmp_path = path.with_suffix(".task.tmp")
+        urllib.request.urlretrieve(url, str(tmp_path))
+        tmp_path.replace(path)
     except Exception as e:
+        if variant == "lite" and _model_path("full").exists():
+            logger.warning("Lite pose model download failed; using full fallback")
+            return str(_model_path("full"))
         raise RuntimeError(f"Pose landmarker model unavailable: {e}") from e
     return str(path)
 

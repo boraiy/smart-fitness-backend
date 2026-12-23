@@ -350,6 +350,45 @@ class RealCompactWebSocketTests(unittest.TestCase):
         )
 
 
+class EnsureModelTests(unittest.TestCase):
+    def test_lite_downloads_instead_of_using_bundled_full(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            model_dir = Path(tmp)
+            (model_dir / "pose_landmarker_full.task").write_bytes(b"full")
+
+            def fake_download(url, filename):
+                self.assertIn("pose_landmarker_lite", url)
+                Path(filename).write_bytes(b"lite")
+
+            with patch.object(cv_engine, "_MODEL_DIR", model_dir), patch.object(
+                cv_engine.urllib.request, "urlretrieve", fake_download
+            ):
+                self.assertEqual(
+                    Path(cv_engine._ensure_model("lite")).name,
+                    "pose_landmarker_lite.task",
+                )
+
+    def test_full_is_only_download_failure_fallback(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            model_dir = Path(tmp)
+            (model_dir / "pose_landmarker_full.task").write_bytes(b"full")
+            with patch.object(cv_engine, "_MODEL_DIR", model_dir), patch.object(
+                cv_engine.urllib.request,
+                "urlretrieve",
+                side_effect=OSError("offline"),
+            ):
+                self.assertEqual(
+                    Path(cv_engine._ensure_model("lite")).name,
+                    "pose_landmarker_full.task",
+                )
+
+
 class ReadyPoseEngineTests(unittest.TestCase):
     def test_ready_keeps_checks_and_adds_sanitized_pose_engine(self) -> None:
         from fastapi.testclient import TestClient
